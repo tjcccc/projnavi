@@ -14,7 +14,7 @@ pub struct Inventory {
 }
 @derive(std.Json, std.Eq)
 pub struct Manifest {
-    version: u64 = 1, projnaviVersion: str = "0.5.1", generatedAt: str = "", root: str = ".",
+    version: u64 = 1, projnaviVersion: str = "0.6.0", generatedAt: str = "", root: str = ".",
     files: Map<str,Entry> = Map.new<str,Entry>(), notes: Map<str,Entry> = Map.new<str,Entry>(),
     evidence: Map<str,Entry> = Map.new<str,Entry>(), inventory: Inventory = Inventory {}
 }

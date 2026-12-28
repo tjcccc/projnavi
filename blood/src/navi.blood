@@ -16,7 +16,7 @@ pub fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.FsSy
     let cmd = args.get_cloned(0) ?? ""
     match cmd {
         "" | "help" | "--help" | "-h" => return emit(HELP,0),
-        "version" | "--version" | "-v" => return emit("0.5.1",0),
+        "version" | "--version" | "-v" => return emit("0.6.0",0),
         "init" | "integrate" => return setup(args) ?? emit("Cannot write project setup.",1),
         "onboard" => return emit(onboard() ?? { return emit("Cannot write project metadata.",1) },0),
         "guide" | "notes" | "verify" => (),

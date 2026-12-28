@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "projnaviVersion": "0.5.1",
-  "generatedAt": "2026-12-28T15:52:48.736Z",
+  "projnaviVersion": "0.6.0",
+  "generatedAt": "2026-12-28T15:59:29.203Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -20,8 +20,8 @@
       "category": "config"
     },
     "blood/README.md": {
-      "hash": "063f498867418251ce8f7eabc6516ba4b7c3aa2c95c32395fa367bf562bc3cba",
-      "size": 1013,
+      "hash": "6d50dd96c66874c71a91c52ed6c78d170fcfc30d9b5a5cb94c6cfe92ac775b80",
+      "size": 1016,
       "category": "docs"
     },
     "CHANGELOG.md": {
@@ -35,8 +35,8 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "4950cfd069b85b446490a10b9c92f1331a7388dc55c9bf9a04f1c2d7daa3c66e",
-      "size": 6027,
+      "hash": "73c157c3c7a4fa28c8a4323868f49b4b12b1685a3de1d80c3ba9a7c4c582cc4c",
+      "size": 6200,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -80,7 +80,7 @@
       "category": "config"
     },
     "package.json": {
-      "hash": "06e335e845649f436fc837f608a07232a616782208f34ae0f0209132bccc6a36",
+      "hash": "cc7a73863e67a765c593fa4034cc987bbfff6be707a97543ac688c169229837f",
       "size": 1675,
       "category": "config"
     },
@@ -160,7 +160,7 @@
       "category": "source"
     },
     "src/core/manifest.ts": {
-      "hash": "1f372db0984b30e2fcfedb2544575db563522e6634aabeaf5352769b7179e479",
+      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
       "size": 9641,
       "category": "source"
     },
@@ -457,7 +457,7 @@
       ]
     },
     "src/core/manifest.ts": {
-      "hash": "1f372db0984b30e2fcfedb2544575db563522e6634aabeaf5352769b7179e479",
+      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
       "size": 9641,
       "category": "source",
       "claimIds": [

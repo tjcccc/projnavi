@@ -1,5 +1,9 @@
 # DEVLOG
 
+## 2026-12-28 — Blood v0.6.0 checkpoint
+
+- Aligned the experimental Blood CLI and its TypeScript reference with v0.6.0 on main. The manifest schema remains at version 1.
+
 ## 2026-12-28 — Blood experiment
 
 - Added the [Blood CLI](blood/README.md) against the unchanged TypeScript reference.

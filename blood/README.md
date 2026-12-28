@@ -1,6 +1,6 @@
 # Blood CLI experiment
 
-The independent Blood executable targets projnavi 0.5.1 at checkpoint `28e00de638bfb514150cfbefa60cc274f36fd97a`. The [shared contract](../docs/performance/contract.md) and the local TypeScript reference define behavior.
+This experimental Blood CLI targets projnavi 0.6.0. Compare it with the local TypeScript reference using the [shared contract](../docs/performance/contract.md). Historical measurements used the v0.5.1 baseline at `28e00de`.
 
 ## Build and compare
 
