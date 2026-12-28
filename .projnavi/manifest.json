@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "projnaviVersion": "0.5.1",
-  "generatedAt": "2026-12-28T15:52:48.657Z",
+  "projnaviVersion": "0.6.0",
+  "generatedAt": "2026-12-28T15:59:28.330Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -30,8 +30,8 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "16996ae663f8010bb5e1864149e65d84feb2bae3914fb41c16def743c57abaa3",
-      "size": 6052,
+      "hash": "76d1b5d1bb8649eef073b1a06a6f990dd93601517b5f946658d4cf621b0b734c",
+      "size": 6223,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -75,7 +75,7 @@
       "category": "config"
     },
     "package.json": {
-      "hash": "06e335e845649f436fc837f608a07232a616782208f34ae0f0209132bccc6a36",
+      "hash": "cc7a73863e67a765c593fa4034cc987bbfff6be707a97543ac688c169229837f",
       "size": 1675,
       "category": "config"
     },
@@ -90,8 +90,8 @@
       "category": "docs"
     },
     "rust/README.md": {
-      "hash": "42990de6f48790d1ece9353c4e3bbcb288874fa5336af109a3da684b913d87a1",
-      "size": 649,
+      "hash": "5467d72b365c11891cbed2a1de93e331ab0b54f4f5f91d439bd3b195b2ecc4c5",
+      "size": 731,
       "category": "docs"
     },
     "scripts/compare-guide.mjs": {
@@ -160,7 +160,7 @@
       "category": "source"
     },
     "src/core/manifest.ts": {
-      "hash": "1f372db0984b30e2fcfedb2544575db563522e6634aabeaf5352769b7179e479",
+      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
       "size": 9641,
       "category": "source"
     },
@@ -457,7 +457,7 @@
       ]
     },
     "src/core/manifest.ts": {
-      "hash": "1f372db0984b30e2fcfedb2544575db563522e6634aabeaf5352769b7179e479",
+      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
       "size": 9641,
       "category": "source",
       "claimIds": [

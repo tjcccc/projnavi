@@ -1,6 +1,6 @@
 # Rust CLI experiment
 
-This standalone executable implements the projnavi 0.5.1 command surface. The common baseline is `28e00de638bfb514150cfbefa60cc274f36fd97a`. Run from the repository root.
+This experimental Rust CLI targets projnavi 0.6.0. Compare it with the local TypeScript reference using the [shared contract](../docs/performance/contract.md). Historical measurements used the v0.5.1 baseline at `28e00de`. Run from the repository root.
 
 ```sh
 cargo build --release --locked --manifest-path rust/Cargo.toml

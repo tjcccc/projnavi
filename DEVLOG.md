@@ -1,5 +1,9 @@
 # DEVLOG
 
+## 2026-12-28 — Rust v0.6.0 checkpoint
+
+- Aligned the experimental Rust CLI and its TypeScript reference with v0.6.0 on main. The manifest schema remains at version 1.
+
 ## 2026-12-28 — Rust experiment
 
 - Added the [standalone Rust CLI](rust/README.md). The shared reference and acceptance suite remain unchanged.

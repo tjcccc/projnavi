@@ -6,7 +6,7 @@ import type { Manifest, ManifestFileEntry } from './schemas.js';
 import { isPlainObject } from './schemas.js';
 import { createInitialManifest } from './templates.js';
 
-export const PROJNAVI_VERSION = '0.5.1';
+export const PROJNAVI_VERSION = '0.6.0';
 
 // Each batch slot hashes one file at a time. Reuse its buffer within this scan.
 export function createFileHasher() {
