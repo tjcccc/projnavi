@@ -1,0 +1,108 @@
+namespace navi
+
+priv struct Block { text: str, start: str, end: str }
+
+priv fn managed(old: str, block: Block) -> str {
+    let before = std.text.trim_end(old)
+    let after = ""
+    let left = old.find(block.start) ?? old.len()
+    let right = old.find(block.end) ?? old.len()
+    if left < right && right < old.len() {
+        before = std.text.trim_end(old[0..left])
+        after = std.text.trim_start(old[right+block.end.len()..])
+    }
+    let s = ""
+    if before != "" { s.push("$before\n\n") }
+    s.push(block.text)
+    if after != "" { s.push("\n\n$after") }
+    s.push("\n")
+    s
+}
+
+priv fn resolve(p: str) -> str needs { std.sys.Env, std.sys.FsSys } fails { std.sys.IoError } {
+    let home = std.sys.Env.var("HOME") ?? "~"
+    let path = if p == "~" { home.clone() }
+        else if p.starts_with("~/") { std.path.join(home,p[2..].clone()) }
+        else { p.clone() }
+    let cwd = std.sys.cwd()?
+    let full = if path.starts_with("/") { path.clone() } else { std.path.join(cwd,path) }
+    let norm = std.path.normalize(full)
+    if norm.starts_with("$cwd/") { return norm[cwd.len()+1..].clone() }
+    norm
+}
+
+priv fn install(p: str, label: str, kind: str, force: bool) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let exists = std.sys.Fs.exists(p)?
+    let old = if exists { std.sys.Fs.read_text(p)? } else { "" }
+    let text = match kind {
+        "codex" => managed(if exists { old.clone() } else { "# AGENTS\n\nProject guidance for coding agents." },
+            Block { text: CODEX_AGENTS_SECTION, start: CODEX_AGENTS_SECTION_START, end: CODEX_AGENTS_SECTION_END }),
+        "claude" => managed(if exists { old.clone() } else { "# CLAUDE.md\n\nProject memory for Claude Code." },
+            Block { text: CLAUDE_MEMORY_SECTION, start: CLAUDE_MEMORY_SECTION_START, end: CLAUDE_MEMORY_SECTION_END }),
+        "doc" => managed(if exists { old.clone() } else { "# Agent Instructions" },
+            Block { text: GENERIC_AGENT_DOC_SECTION, start: GENERIC_AGENT_DOC_SECTION_START, end: GENERIC_AGENT_DOC_SECTION_END }),
+        "rule" => CURSOR_PROJECT_RULE.clone(),
+        "memory" => CLAUDE_PROJECT_SKILL.clone(),
+        _ => GENERIC_PROJECT_SKILL.clone()
+    }
+    if exists && old == text { return "left $p unchanged" }
+    let owned = kind == "memory" && old.contains(CLAUDE_SKILL_SECTION_START) && old.contains(CLAUDE_SKILL_SECTION_END)
+    if exists && !force && !owned && (kind == "memory" || kind == "rule" || kind == "skill") {
+        return "skipped $p"
+    }
+    if p.contains("/") { std.sys.Fs.make_dir_all(std.path.parent(p) ?? ".")? }
+    std.sys.write_text(p,text)?
+    let verb = if exists { "updated" } else { "created" }
+    "$verb $p with projnavi $label"
+}
+
+pub fn setup(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.FsSys, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let agent = flag(args,"--agent")
+    if agent != "" && !"codex claude cursor opencode".split(" ").contains(agent) {
+        return emit("Unsupported agent: $agent. Supported agents: codex, claude, cursor, opencode. For other tools, use --agent-doc or --skills-dir.",1)
+    }
+    let docs = Vec.new<str>()
+    let skills = Vec.new<str>()
+    for name in "--agent-doc --skills-dir".split(" ") {
+        for i in 1..args.len() {
+            if args[i] != name { continue }
+            let arg = args.get_cloned(i+1) ?? ""
+            if arg == "" || arg.starts_with("--") { return emit("$name requires a value.",1) }
+            if name == "--agent-doc" { docs.push(move arg) } else { skills.push(move arg) }
+        }
+    }
+    let force = args.contains("--force")
+    let repo = args.contains("--repo-doc")
+    let init = args[0] == "init"
+    let lines = if init { scaffold(force)? } else { Vec.new<str>() }
+    if agent == "codex" {
+        if !repo {
+            let base = std.sys.Env.var("CODEX_HOME") ?? ""
+            if base.trim() == "" { base = "~/.codex" }
+            lines.push(install(resolve("$base/skills/projnavi/SKILL.md")?,"Codex skill","skill",force)?)
+        }
+        lines.push(install("AGENTS.md","Codex instructions","codex",force)?)
+    } else if agent == "claude" {
+        if !repo { lines.push(install(".claude/skills/projnavi/SKILL.md","Claude skill","memory",force)?) }
+        lines.push(install("CLAUDE.md","Claude policy","claude",force)?)
+    } else if agent == "cursor" {
+        lines.push(install(".cursor/rules/projnavi.mdc","Cursor rule","rule",force)?)
+    } else if agent == "opencode" {
+        lines.push(install("AGENTS.md","OpenCode instructions","doc",force)?)
+        lines.push(install(".opencode/skills/projnavi/SKILL.md","OpenCode skill","skill",force)?)
+    }
+    for p in docs { lines.push(install(resolve(p)?,"custom agent instructions","doc",force)?) }
+    for p in skills { lines.push(install(resolve("$p/projnavi/SKILL.md")?,"custom agent skill","skill",force)?) }
+    if agent == "" && docs.is_empty() && skills.is_empty() {
+        if init {
+            lines.push("hint: to add agent integration, run `projnavi integrate --agent codex`, `projnavi integrate --agent claude`, `projnavi integrate --agent cursor`, `projnavi integrate --agent opencode`, `projnavi integrate --agent-doc <path>`, or `projnavi integrate --skills-dir <skills-folder>`")
+        } else {
+            lines.push("hint: choose an integration target with `--agent codex|claude|cursor|opencode`, `--agent-doc <path>`, or `--skills-dir <skills-folder>`")
+        }
+    }
+    emit(std.text.join(lines,"\n"),0)
+}
+
+test "managed block preserves surrounding content" {
+    assert managed("keep\n<old>\nlast\n",Block { text: "<fresh>", start: "<", end: ">" }) == "keep\n\n<fresh>\n\nlast\n\n"
+}

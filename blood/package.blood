@@ -1,0 +1,1 @@
+Package { name: "navi", entry: "navi.main", ffi: .Some { value: Ffi { symbols: ["getcwd"] } } }

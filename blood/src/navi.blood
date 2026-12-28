@@ -1,0 +1,58 @@
+namespace navi
+
+pub fn emit(s: str, code: u8) -> u8 needs { std.sys.Stdio } {
+    if code != 0 { std.sys.Stdio.eprintln(s) }
+    else { std.sys.Stdio.write_out("$s\n") ?? { return 1 } }
+    code
+}
+pub fn flag(args: Vec<str>, name: str) -> str {
+    for i in 1..args.len() {
+        if args[i] == name { return args.get_cloned(i+1) ?? "" }
+    }
+    ""
+}
+
+pub fn run(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.FsSys, std.sys.Env, std.sys.Clock } {
+    let cmd = args.get_cloned(0) ?? ""
+    match cmd {
+        "" | "help" | "--help" | "-h" => return emit(HELP,0),
+        "version" | "--version" | "-v" => return emit("0.5.1",0),
+        "init" | "integrate" => return setup(args) ?? emit("Cannot write project setup.",1),
+        "onboard" => return emit(onboard() ?? { return emit("Cannot write project metadata.",1) },0),
+        "guide" | "notes" | "verify" => (),
+        _ => return emit("Unknown command: $cmd\n\n$HELP",2)
+    }
+    let limit: u64 = 8
+    let words = Vec.new<str>()
+    if cmd != "verify" {
+        if cmd == "guide" && args.contains("--max-items") {
+            let n = std.num.parse_f64(flag(args,"--max-items")) ?? 0.0
+            if !(n >= 1.0 && n <= 50.0 && n.to_u64().to_f64() == n) {
+                return emit("--max-items must be an integer between 1 and 50.",1)
+            }
+            limit = n.to_u64()
+        }
+        for i in 1..args.len() {
+            if args[i].starts_with("--") || args[i-1] == "--max-items" || args[i-1] == "--format" { continue }
+            words.push(args[i].clone())
+        }
+        if words.is_empty() { return emit("Missing required argument.",1) }
+    }
+    let d = load()
+    if args.contains("--strict") && !d.warnings.is_empty() { return emit(std.text.join(d.warnings,"\n"),1) }
+    let task = std.text.join(words," ")
+    let q = query(task)
+    if cmd == "notes" { return emit(topic(task,d,rank(q,d,Report {},true)),0) }
+    let r = verify(d)
+    if cmd == "guide" {
+        let b = brief(task,q,d,rank(q,d,r,false),r,limit)
+        return emit(if flag(args,"--format") == "json" { pretty(b) } else { markdown(b) },0)
+    }
+    let msg = diagnostics(r,d.warnings)
+    if msg == "" { return emit("All tracked projnavi data is fresh.",0) }
+    emit(msg,if args.contains("--non-strict") { 0 } else { 1 })
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.sys.FsSys } { run(std.os.args()) }
+}

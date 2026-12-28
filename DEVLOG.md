@@ -1,5 +1,9 @@
 # DEVLOG
 
+## 2026-12-28 — Blood experiment
+
+- Added the [Blood CLI, validation notes and preliminary comparisons](blood/README.md) against the unchanged TypeScript reference.
+
 ## 2026-12-28 — Finalized the shared CLI baseline
 
 - Kept the 64-slot limit. A longer small-tree trial did not reproduce the P95 regression. Reducing concurrency cost more time without saving CPU. See the [verification follow-up](docs/performance/report.md#verification-follow-up).

@@ -1,0 +1,36 @@
+namespace navi
+
+// English collation compares punctuation before digits and folds case on the
+// first pass. Fall back to UTF-8 ordering outside the ASCII repertoire.
+priv fn weight(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { return b + 32 }
+    if b >= 97 || (b >= 48 && b <= 57) {
+        if b < 123 || b >= 128 { return b }
+    }
+    let symbols = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$$"
+    for i in 0..symbols.len() {
+        if symbols.byte(i) == b { return i.to_u8() }
+    }
+    b
+}
+
+pub fn compare(a: str, b: str) -> Ordering {
+    let tie: Ordering = .Equal
+    for i in 0..std.num.min(a.len(),b.len()) {
+        let x = a.byte(i)
+        let y = b.byte(i)
+        if x == y { continue }
+        let left = weight(x)
+        let right = weight(y)
+        if left != right { return if left < right { .Less } else { .Greater } }
+        if tie == .Equal { tie = if x > y { .Less } else { .Greater } }
+    }
+    if a.len() == b.len() { return tie }
+    if a.len() < b.len() { .Less } else { .Greater }
+}
+
+test "path ordering compares punctuation and breaks case ties" {
+    assert compare("file-a","file.ts") == .Less
+    assert compare("aa","Aa") == .Less
+    assert compare("AB","ac") == .Less
+}

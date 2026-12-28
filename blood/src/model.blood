@@ -1,0 +1,69 @@
+namespace navi
+
+@derive(std.Json, std.Eq)
+pub struct Entry {
+    hash: str, size: u64, category: str,
+    @std.Json(omit_empty) claimIds: Option<Vec<str>> = .None
+}
+@derive(std.Json, std.Eq)
+pub struct Inventory {
+    summary: str = "",
+    @std.Json(omit_empty) packageName: str = "",
+    @std.Json(omit_empty) packageScripts: Vec<str> = Vec.new<str>(),
+    topLevelDirectories: Vec<str> = Vec.new<str>(), fileCounts: Map<str,u64> = Map.new<str,u64>(), tests: Vec<str> = Vec.new<str>()
+}
+@derive(std.Json, std.Eq)
+pub struct Manifest {
+    version: u64 = 1, projnaviVersion: str = "0.5.1", generatedAt: str = "", root: str = ".",
+    files: Map<str,Entry> = Map.new<str,Entry>(), notes: Map<str,Entry> = Map.new<str,Entry>(),
+    evidence: Map<str,Entry> = Map.new<str,Entry>(), inventory: Inventory = Inventory {}
+}
+@derive(std.Json)
+pub struct Link {
+    path: str, @std.Json(omit_empty) lines: Vec<u64> = Vec.new<u64>(),
+    @std.Json(omit_empty) note: str = ""
+}
+@derive(std.Json)
+pub struct Claim {
+    @std.Json(rename: "type") kind: str,
+    id: str, claim: str, keywords: Vec<str>, topics: Vec<str>, paths: Vec<str>,
+    evidence: Vec<Link>, confidence: f64, source: str, updatedAt: str
+}
+@derive(std.Json)
+pub struct Term {
+    term: str, aliases: Vec<str>, mapsTo: Vec<str>, topics: Vec<str>, paths: Vec<str>
+}
+pub struct Data {
+    claims: Vec<Claim> = Vec.new<Claim>(), terms: Vec<Term> = Vec.new<Term>(),
+    warnings: Vec<str> = Vec.new<str>()
+}
+
+pub fn read(p: str) -> str needs { std.sys.Fs } {
+    std.sys.Fs.read_text(p) ?? ""
+}
+
+pub fn load() -> Data needs { std.sys.Fs } {
+    let d = Data {}
+    let ids = Set.new<str>()
+    let n: u64 = 0
+    for line in read(".projnavi/claims.jsonl").lines() {
+        n += 1
+        if line.trim().is_empty() { continue }
+        let prefix = ".projnavi/claims.jsonl:line $n: "
+        let c = std.json.decode<Claim>(line) ?? {
+            d.warnings.push("$prefix${malformed(line)}")
+            continue
+        }
+        let warning = problem(c)
+        if warning != "" { d.warnings.push("$prefix$warning"); continue }
+        if !ids.insert(c.id.clone()) {
+            d.warnings.push("${prefix}Duplicate claim id ${c.id}; keeping first occurrence.")
+            continue
+        }
+        d.claims.push(move c)
+    }
+    if std.sys.Fs.exists(".projnavi/glossary.json") ?? false {
+        glossary(mut d,read(".projnavi/glossary.json"))
+    }
+    d
+}

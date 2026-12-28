@@ -1,0 +1,92 @@
+namespace navi
+
+pub const META: str = ".projnavi/manifest.json"
+pub const PROJECT: str = ".projnavi/project.md"
+
+pub fn fingerprint(p: str, category: str) -> Entry needs { std.sys.Fs } fails { std.sys.IoError } {
+    let data = std.sys.Fs.read(p)?
+    let hash = ""
+    std.enc.push_hex(mut hash, std.crypto.sha256(data), 32)
+    Entry { hash: move hash, size: data.len(), category: category.clone() }
+}
+
+pub fn add(mut xs: Vec<str>, s: str) {
+    if !xs.contains(s) { xs.push(s.clone()) }
+}
+
+priv fn link_path(mut refs: Map<str,Vec<str>>, raw: str, id: str) {
+    let p = std.path.normalize(raw.replace("\\", "/"))
+    let ids = refs.get_cloned(p) ?? Vec.new<str>()
+    if id != "" { add(mut ids,id) }
+    ids.sort()
+    refs.insert(move p,move ids)
+}
+
+pub fn references(d: Data) -> Map<str,Vec<str>> {
+    let refs = Map.new<str,Vec<str>>()
+    for c in d.claims {
+        for p in c.paths { link_path(mut refs,p,c.id) }
+        for e in c.evidence { link_path(mut refs,e.path,c.id) }
+    }
+    for t in d.terms {
+        for p in t.paths { link_path(mut refs,p,"") }
+    }
+    refs
+}
+
+pub struct Report {
+    issues: Map<str,Vec<str>> = Map.new<str,Vec<str>>(),
+    changed: Vec<str> = Vec.new<str>(), missing: Vec<str> = Vec.new<str>(),
+    untracked: Vec<str> = Vec.new<str>(), stale: Vec<str> = Vec.new<str>(),
+    tests: Vec<str> = Vec.new<str>(), found: bool = false
+}
+
+pub fn verify(d: Data) -> Report needs { std.sys.Fs } {
+    let m = std.json.decode<Manifest>(read(META)) ?? { return Report {} }
+    let r = Report { found: true, tests: m.inventory.tests.clone() }
+    let refs = references(d)
+    let paths = Set.new<str>()
+    for p in m.files.keys_view() { paths.insert(p.clone()) }
+    for p in m.notes.keys_view() { paths.insert(p.clone()) }
+    for p in m.evidence.keys_view() { paths.insert(p.clone()) }
+    for p in refs.keys_view() { paths.insert(p.clone()) }
+    let ordered = Vec.new<str>()
+    for p in paths.items_view() { ordered.push(p.clone()) }
+    ordered.sort_by { a,b => compare(a,b) }
+    for p in ordered {
+        let entry = m.evidence.get_cloned(p) ?? m.files.get_cloned(p) ?? m.notes.get_cloned(p) ?? {
+            let msg = "$p is referenced but not tracked in manifest.json. Run projnavi onboard."
+            r.issues.insert(msg.clone(),refs.get_cloned(p) ?? Vec.new<str>())
+            r.untracked.push(move msg)
+            continue
+        }
+        let msg = "$p is missing."
+        if (try fingerprint(p,"")) is .Ok(now) {
+            if now.hash == entry.hash { continue }
+            msg = "$p changed since manifest generation."
+            r.changed.push(msg.clone())
+        } else { r.missing.push(msg.clone()) }
+        let ids = refs.get_cloned(p) ?? Vec.new<str>()
+        if entry.claimIds is .Some(old) { ids.append_cloned(old) }
+        for id in ids { add(mut r.stale,id) }
+        r.issues.insert(move msg,move ids)
+    }
+    r.stale.sort()
+    r
+}
+
+pub fn section(title: str, items: Vec<str>) -> str {
+    let body = if items.is_empty() { "none" } else { std.text.join(items,"\n- ") }
+    "\n$title:\n- $body"
+}
+
+pub fn diagnostics(r: Report, warnings: Vec<str>) -> str {
+    if !r.found { return "manifest.json not found. Run `projnavi onboard`." }
+    if r.changed.is_empty() && r.missing.is_empty() && r.untracked.is_empty() { return "" }
+    let out = section("Changed files",r.changed).trim()
+    out.push(section("Missing files",r.missing))
+    out.push(section("Untracked referenced files",r.untracked))
+    out.push(section("Claims with stale evidence",r.stale))
+    if !warnings.is_empty() { out.push(section("Warnings",warnings)) }
+    out
+}

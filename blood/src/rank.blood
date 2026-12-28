@@ -1,0 +1,196 @@
+namespace navi
+
+pub struct Query { text: str, words: Vec<str> }
+pub struct Hit { index: u64, key: str, score: f64, reason: str }
+pub struct Ranking {
+    claims: Vec<Hit> = Vec.new<Hit>(), terms: Vec<Hit> = Vec.new<Hit>(),
+    docs: Vec<Hit> = Vec.new<Hit>(), titles: Vec<str> = Vec.new<str>()
+}
+
+priv fn tokens(s: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    let seen = Set.new<str>()
+    let start: u64 = 0
+    for i in 0..=s.len() {
+        let b = if i == s.len() { 0u8 } else { s.byte(i) }
+        if (b >= 97 && b <= 122) || (b >= 48 && b <= 57) { continue }
+        if i > start && (b == 45 || b == 47 || b == 95) { continue }
+        if i > start+1 && seen.insert(s[start..i].clone()) { out.push(s[start..i].clone()) }
+        start = i+1
+    }
+    out
+}
+
+pub fn query(task: str) -> Query {
+    let text = std.text.lower(task)
+    Query { words: tokens(text), text: move text }
+}
+
+priv fn phrase(q: Query, s: str, both: bool) -> bool {
+    let lower = std.text.lower(s)
+    let needle = q.text.trim()
+    (needle != "" && lower.contains(needle)) || (both && lower.trim() != "" && q.text.contains(lower.trim()))
+}
+
+priv fn any_phrase(q: Query, xs: Vec<str>, both: bool) -> bool {
+    for x in xs { if phrase(q,x,both) { return true } }
+    false
+}
+
+priv fn overlap(q: Query, s: str, mut found: Vec<str>, weight: f64) -> f64 {
+    let words = tokens(std.text.lower(s))
+    let score: f64 = 0.0
+    for word in q.words {
+        if words.contains(word) {
+            score += weight
+            add(mut found,word)
+        }
+    }
+    score
+}
+
+priv fn strong(q: Query, score: f64, exact: bool, count: u64) -> bool {
+    if exact { return score >= 4.0 }
+    if q.words.len() <= 1 { return score >= 3.0 }
+    score >= 6.0 && count >= 2
+}
+
+pub fn order(mut hits: Vec<Hit>) {
+    hits.sort_by { a,b =>
+        if a.score > b.score { .Less }
+        else if a.score < b.score { .Greater }
+        else { compare(a.key,b.key) }
+    }
+}
+
+priv fn title(body: str) -> str {
+    for line in body.lines() { if line.starts_with("# ") { return line[2..].trim() } }
+    "Untitled note"
+}
+
+pub fn rank(q: Query, d: Data, r: Report, simple: bool) -> Ranking needs { std.sys.Fs } {
+    let ranked = Ranking {}
+    for i in 0..d.claims.len() {
+        let c = d.claims[i]
+        let found = Vec.new<str>()
+        let claim = phrase(q,c.claim,false)
+        let keywords = std.text.join(c.keywords," ")
+        let topics = std.text.join(c.topics," ")
+        let score: f64 = 0.0
+        if simple {
+            if claim { score += 5.0 }
+            score += overlap(q,"${c.claim} $topics $keywords",mut found,1.0)
+            if score == 0.0 { continue }
+        } else {
+            let keyword = any_phrase(q,c.keywords,true)
+            if claim { score += 8.0 }
+            if keyword { score += 10.0 }
+            if any_phrase(q,c.topics,true) { score += 6.0 }
+            score += overlap(q,c.claim,mut found,2.0)
+            score += overlap(q,keywords,mut found,3.0)
+            score += overlap(q,topics,mut found,3.0)
+            score += overlap(q,std.text.join(c.paths," "),mut found,2.0)
+            score *= 0.5 + c.confidence*0.5
+            if r.stale.contains(c.id) { score *= 0.25 }
+            if !strong(q,score,claim || keyword,found.len()) { continue }
+        }
+        ranked.claims.push(Hit { index: i, key: c.id.clone(), score, reason: "" })
+    }
+    for i in 0..d.terms.len() {
+        let t = d.terms[i]
+        let found = Vec.new<str>()
+        let term = phrase(q,t.term,!simple)
+        let alias = any_phrase(q,t.aliases,!simple)
+        let aliases = std.text.join(t.aliases," ")
+        let topics = std.text.join(t.topics," ")
+        let score: f64 = 0.0
+        if simple {
+            if term { score += 5.0 }
+            if alias { score += 5.0 }
+            score += overlap(q,"${t.term} $aliases $topics",mut found,1.0)
+            if score == 0.0 { continue }
+        } else {
+            if term { score += 10.0 }
+            if alias { score += 10.0 }
+            if any_phrase(q,t.topics,true) { score += 5.0 }
+            score += overlap(q,t.term,mut found,3.0)
+            score += overlap(q,aliases,mut found,3.0)
+            score += overlap(q,topics,mut found,2.0)
+            score += overlap(q,std.text.join(t.mapsTo," "),mut found,1.0)
+            score += overlap(q,std.text.join(t.paths," "),mut found,2.0)
+            if !strong(q,score,term || alias,found.len()) { continue }
+        }
+        ranked.terms.push(Hit { index: i, key: t.term.clone(), score, reason: "" })
+    }
+    for p in notes() {
+        let body = read(p)
+        let name = title(body)
+        let found = Vec.new<str>()
+        let heading = phrase(q,name,!simple)
+        let content = phrase(q,body,false)
+        let score: f64 = 0.0
+        let reasons = Vec.new<str>()
+        if simple {
+            if heading { score += 5.0 }
+            if content { score += 3.0 }
+            score += overlap(q,"$name $body",mut found,1.0)
+            if score == 0.0 { continue }
+        } else {
+            if heading { score += 7.0; reasons.push("exact phrase in note title") }
+            if content { score += 4.0; reasons.push("exact phrase in note body") }
+            score += overlap(q,name,mut found,2.0)
+            score += overlap(q,body,mut found,0.75)
+            if !strong(q,score,heading || content,found.len()) { continue }
+            if !found.is_empty() { reasons.push("matched tokens: ${std.text.join(found,", ")}") }
+        }
+        ranked.docs.push(Hit { index: ranked.titles.len(), key: p.clone(), score, reason: std.text.join(reasons,"; ") })
+        ranked.titles.push(move name)
+    }
+    order(mut ranked.claims)
+    order(mut ranked.terms)
+    order(mut ranked.docs)
+    ranked
+}
+
+pub fn test_hits(q: Query, tests: Vec<str>) -> Vec<Hit> {
+    let hits = Vec.new<Hit>()
+    for p in tests {
+        let found = Vec.new<str>()
+        let score = overlap(q,p,mut found,2.0)
+        if phrase(q,p,false) { score += 5.0 }
+        if score >= 2.0 { hits.push(Hit { index: 0, key: p.clone(), score, reason: "" }) }
+    }
+    order(mut hits)
+    hits
+}
+
+pub fn topic(task: str, d: Data, hits: Ranking) -> str {
+    let out = "Topic: $task"
+    let lines = Vec.new<str>()
+    for h in hits.docs {
+        if lines.len() == 10 { break }
+        lines.push("${h.key} - ${hits.titles[h.index]}")
+    }
+    out.push(section("Notes",lines))
+    lines.clear()
+    for h in hits.terms {
+        if lines.len() == 10 { break }
+        let names = std.text.join(d.terms[h.index].mapsTo,", ")
+        if names == "" { names = "no mappings" }
+        lines.push("${h.key} - $names")
+    }
+    out.push(section("Glossary",lines))
+    lines.clear()
+    for h in hits.claims {
+        if lines.len() == 10 { break }
+        lines.push("${h.key} - ${d.claims[h.index].claim}")
+    }
+    out.push(section("Claims",lines))
+    if !d.warnings.is_empty() { out.push(section("Warnings",d.warnings)) }
+    out
+}
+
+test "query delimiters and uniqueness" {
+    let q = query("a API api ../x-y/z:file_name")
+    assert std.text.join(q.words,",") == "api,x-y/z,file_name"
+}

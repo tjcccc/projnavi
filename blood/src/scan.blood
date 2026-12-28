@@ -1,0 +1,136 @@
+namespace navi
+
+pub fn test_path(p: str) -> bool {
+    let s = std.text.lower(p)
+    if s.contains("/test/") || s.contains("/tests/") || s.contains("__tests__") { return true }
+    for suffix in ".test.ts .test.tsx .test.js .spec.ts .spec.tsx .spec.js".split(" ") {
+        if s.ends_with(suffix) { return true }
+    }
+    false
+}
+
+priv fn classify(p: str, name: str) -> str {
+    if test_path(p) { return "test" }
+    if name.ends_with(".md") { return "docs" }
+    let configs = "package.json tsconfig.json jsconfig.json vite.config.ts vite.config.js vite.config.mjs next.config.ts next.config.js vitest.config.ts vitest.config.js jest.config.ts jest.config.js playwright.config.ts playwright.config.js eslint.config.mjs eslint.config.js biome.json turbo.json pnpm-workspace.yaml"
+    if name.starts_with(".eslintrc") || configs.split(" ").contains(name) { return "config" }
+    for suffix in ".ts .tsx .js .jsx .mjs .cjs .json .yml .yaml".split(" ") {
+        if name.ends_with(suffix) && name != suffix { return "source" }
+    }
+    ""
+}
+
+// Backtrack to the most recent star within one path component.
+priv fn component(pattern: str, s: str) -> bool {
+    let i: u64 = 0
+    let j: u64 = 0
+    let star: u64 = 0
+    let retry: u64 = 0
+    while j < s.len() {
+        if i < pattern.len() && pattern.byte(i) == 42 {
+            i += 1
+            star = i
+            retry = j
+        } else if i < pattern.len() && (pattern.byte(i) == 63 || pattern.byte(i) == s.byte(j)) {
+            i += 1
+            j += 1
+        } else if star != 0 {
+            retry += 1
+            j = retry
+            i = star
+        } else { return false }
+    }
+    while i < pattern.len() && pattern.byte(i) == 42 { i += 1 }
+    i == pattern.len()
+}
+
+pub struct Rule { parts: Vec<str>, leaf: bool, directory: bool, exclude: bool }
+pub fn rules(text: str) -> Vec<Rule> {
+    let out = Vec.new<Rule>()
+    for line in std.text.lower(text).lines() {
+        let s = line.trim()
+        if s == "" || s.starts_with("#") { continue }
+        let exclude = !s.starts_with("!")
+        if !exclude { s = s[1..].clone() }
+        let directory = s.ends_with("/")
+        if directory { s = s[0..s.len()-1].clone() }
+        let leaf = !s.contains("/")
+        if s.starts_with("/") { s = s[1..].clone() }
+        out.push(Rule { parts: s.split("/"), leaf, directory, exclude })
+    }
+    out
+}
+
+priv fn matches(parts: Vec<str>, path: Vec<str>) -> bool {
+    let i: u64 = 0
+    let j: u64 = 0
+    let star: u64 = 0
+    let retry: u64 = 0
+    while j < path.len() {
+        if i < parts.len() && parts[i] == "**" {
+            i += 1
+            star = i
+            retry = j
+        } else if i < parts.len() && component(parts[i],path[j]) {
+            i += 1
+            j += 1
+        } else if star > 0 {
+            retry += 1
+            j = retry
+            i = star
+        } else { return false }
+    }
+    i == parts.len()
+}
+
+priv fn ignored(patterns: Vec<Rule>, p: str, dir: bool) -> bool {
+    let path = std.text.lower(p).split("/")
+    let result = false
+    for rule in patterns {
+        if rule.directory && !dir { continue }
+        if rule.leaf {
+            if component(rule.parts[0],path[path.len()-1]) { result = rule.exclude }
+        } else if matches(rule.parts,path) { result = rule.exclude }
+    }
+    result
+}
+
+pub fn walk(root: str, patterns: Vec<Rule>, mut paths: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let skip = ".git node_modules dist build coverage .next .turbo .projnavi".split(" ")
+    let entries = std.sys.Fs.list(if root == "" { "." } else { root.clone() })?
+    for e in entries {
+        if skip.contains(e.name) { continue }
+        let p = "$root${e.name}"
+        if ignored(patterns,p,e.kind == .Dir) { continue }
+        if e.kind == .Dir { walk("$p/",patterns,mut paths)? }
+        else if e.kind == .File && classify(p,e.name) != "" && std.sys.Fs.stat(p)?.len <= 1048576 {
+            paths.push(move p)
+        }
+    }
+}
+
+pub fn category(p: str) -> str {
+    let parts = p.split("/")
+    classify(p,parts[parts.len()-1])
+}
+
+pub fn notes() -> Vec<str> needs { std.sys.Fs } {
+    let out = Vec.new<str>()
+    if std.sys.Fs.exists(PROJECT) ?? false { out.push(PROJECT.clone()) }
+    for dir in "modules flows".split(" ") {
+        let entries = std.sys.Fs.list(".projnavi/$dir") ?? { continue }
+        entries.sort_by { a,b => compare(a.name,b.name) }
+        for e in entries {
+            if e.kind == .File && e.name.ends_with(".md") { out.push(".projnavi/$dir/${e.name}") }
+        }
+    }
+    out
+}
+
+test "root exclusions, wildcards and overrides" {
+    let patterns = rules("/alpha\n**/out/*.js\n!keep.js")
+    assert ignored(patterns,"alpha",true)
+    assert !ignored(patterns,"src/alpha",true)
+    assert ignored(patterns,"src/out/file.js",false)
+    assert !ignored(patterns,"src/out/keep.js",false)
+}

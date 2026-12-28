@@ -1,0 +1,165 @@
+namespace navi
+
+@derive(std.Json)
+pub struct Confidence { label: str, score: f64 }
+@derive(std.Json)
+pub struct Choice { path: str, reason: str, kind: str }
+@derive(std.Json)
+pub struct Note { path: str, title: str, reason: str }
+@derive(std.Json)
+pub struct Evidence {
+    claimId: str, claim: str, source: str, confidence: f64,
+    @std.Json(omit_empty) path: str = "",
+    @std.Json(omit_empty) lines: Vec<u64> = Vec.new<u64>(),
+    @std.Json(omit_empty) note: str = ""
+}
+@derive(std.Json)
+pub struct Brief {
+    task: str, confidence: Confidence,
+    readFirst: Vec<Choice> = Vec.new<Choice>(),
+    relevantNotes: Vec<Note> = Vec.new<Note>(),
+    relevantConcepts: Vec<str> = Vec.new<str>(),
+    suggestedTests: Vec<str> = Vec.new<str>(),
+    warnings: Vec<str>, staleDataWarnings: Vec<str> = Vec.new<str>(),
+    evidence: Vec<Evidence> = Vec.new<Evidence>(),
+    disclaimer: str = "This task brief is navigation advice, not ground truth. Verify source files and tests before editing."
+}
+
+priv fn top(xs: Vec<Hit>) -> f64 {
+    if xs.len() == 0 { return 0.0 }
+    xs[0].score
+}
+
+priv fn confidence(h: Ranking, d: Data) -> Confidence {
+    let high = std.num.max(top(h.docs),std.num.max(top(h.terms),top(h.claims)))
+    if high <= 0.0 { return Confidence { label: "none", score: 0.0 } }
+    let prior: f64 = if h.claims.len() == 0 { 0.65 } else { d.claims[h.claims[0].index].confidence }
+    let value = ((high / 24.0 * 0.65 + prior * 0.35)*100.0 + 0.5).to_u64()
+    let score = std.num.min(95u64,value).to_f64()/100.0
+    let label = if score >= 0.75 { "high" } else if score >= 0.5 { "medium" } else { "low" }
+    Confidence { label: move label, score }
+}
+
+priv fn first(h: Ranking, d: Data, limit: u64) -> Vec<Choice> {
+    let items = Vec.new<Choice>()
+    let more = Vec.new<Choice>()
+    let best = top(h.claims)
+    for x in h.docs {
+        let title = x.reason.contains("exact phrase in note title")
+        let body = x.reason.contains("exact phrase in note body")
+        if !(title && x.score >= best*0.75 || body && x.score > best) { continue }
+        let item = Choice { path: x.key.clone(), reason: x.reason.clone(), kind: "note" }
+        if x.score > best*1.25 {
+            if items.len() < 2 { items.push(move item) }
+        } else if more.len() < 2 { more.push(move item) }
+    }
+    let count = items.len()
+    for i in 0..std.num.min(h.claims.len(),8) {
+        let c = d.claims[h.claims[i].index]
+        let paths = c.paths.clone()
+        for e in c.evidence { paths.push(e.path.clone()) }
+        for p in paths { items.push(Choice { path: p.clone(), reason: "supports ${c.id}", kind: "file" }) }
+    }
+    for i in 0..std.num.min(h.terms.len(),5) {
+        let t = d.terms[h.terms[i].index]
+        for p in t.paths {
+            items.push(Choice { path: p.clone(), reason: "mapped from glossary term ${t.term}", kind: "file" })
+        }
+    }
+    if items.len() > count { items.append_move(move more) }
+    else {
+        for i in 0..std.num.min(h.docs.len(),4) {
+            let x = h.docs[i]
+            items.push(Choice { path: x.key.clone(), reason: x.reason.clone(), kind: "note" })
+        }
+    }
+    let seen = Set.new<str>()
+    let out = Vec.new<Choice>()
+    for item in items {
+        if out.len() == limit { break }
+        if seen.insert(item.path.clone()) { out.push(item.clone()) }
+    }
+    out
+}
+
+priv fn concept(mut xs: Vec<str>, s: str) {
+    if xs.len() < 8 && s.trim() != "" { add(mut xs,s) }
+}
+
+pub fn brief(task: str, q: Query, d: Data, h: Ranking, r: Report, limit: u64) -> Brief {
+    let b = Brief {
+        task: task.clone(), confidence: confidence(h,d),
+        readFirst: first(h,d,limit), warnings: d.warnings.clone()
+    }
+    if b.confidence.label == "none" { b.warnings.push("No high-precision projnavi matches found for this task.") }
+    for i in 0..std.num.min(h.docs.len(),5) {
+        let x = h.docs[i]
+        b.relevantNotes.push(Note { path: x.key.clone(), title: h.titles[x.index].clone(), reason: x.reason.clone() })
+    }
+    for i in 0..std.num.min(h.terms.len(),6) {
+        let t = d.terms[h.terms[i].index]
+        concept(mut b.relevantConcepts,t.term)
+        for s in t.mapsTo { concept(mut b.relevantConcepts,s) }
+        for s in t.topics { concept(mut b.relevantConcepts,s) }
+    }
+    let ids = Set.new<str>()
+    for i in 0..h.claims.len() {
+        let c = d.claims[h.claims[i].index]
+        ids.insert(c.id.clone())
+        for p in c.paths { if c.kind == "test" || test_path(p) { add(mut b.suggestedTests,p) } }
+        for e in c.evidence { if test_path(e.path) { add(mut b.suggestedTests,e.path) } }
+        if i >= 6 { continue }
+        for s in c.topics { concept(mut b.relevantConcepts,s) }
+        for j in 0..std.num.clamp(c.evidence.len(),1,2) {
+            if b.evidence.len() == 8 { break }
+            let e = c.evidence.get_cloned(j) ?? Link { path: "" }
+            b.evidence.push(Evidence {
+                claimId: c.id.clone(), claim: c.claim.clone(), source: c.source.clone(),
+                confidence: c.confidence, path: e.path.clone(), lines: e.lines.clone(), note: e.note.clone()
+            })
+        }
+    }
+    for x in test_hits(q,r.tests) { add(mut b.suggestedTests,x.key) }
+    if b.suggestedTests.len() > 5 { b.suggestedTests.truncate(5) }
+    let issues = r.changed.clone()
+    issues.append_cloned(r.missing)
+    issues.append_cloned(r.untracked)
+    for msg in issues {
+        let claims = r.issues.get_cloned(msg) ?? Vec.new<str>()
+        let keep = claims.is_empty()
+        for id in claims { if ids.contains(id) { keep = true } }
+        if keep { add(mut b.staleDataWarnings,msg) }
+    }
+    if !r.found {
+        b.staleDataWarnings.push("manifest.json was not found. Run `projnavi onboard` before trusting freshness signals.")
+    }
+    b
+}
+
+priv fn fixed(x: f64) -> str {
+    let n = (x*100.0+0.5).to_u64()
+    "${n/100}.${n/10%10}${n%10}"
+}
+
+pub fn markdown(b: Brief) -> str {
+    let s = "Task: ${b.task}\nConfidence: ${b.confidence.label} (${fixed(b.confidence.score)})"
+    let lines = Vec.new<str>()
+    for item in b.readFirst { lines.push("${item.path} - ${item.reason}") }
+    s.push(section("Read first",lines))
+    lines.clear()
+    for n in b.relevantNotes { lines.push("${n.path} - ${n.title}; ${n.reason}") }
+    s.push(section("Relevant notes",lines))
+    s.push(section("Relevant concepts",b.relevantConcepts))
+    s.push(section("Suggested tests",b.suggestedTests))
+    s.push(section("Warnings",b.warnings))
+    s.push(section("Stale data warnings",b.staleDataWarnings))
+    lines.clear()
+    for e in b.evidence {
+        let p = if e.path == "" { "no evidence path" } else { e.path.clone() }
+        if e.lines.len() == 2 { p.push(":${e.lines[0]}-${e.lines[1]}") }
+        lines.push("${e.claimId} (${e.source}, ${fixed(e.confidence)}) - $p - ${e.claim}")
+    }
+    s.push(section("Evidence",lines))
+    s.push("\n${b.disclaimer}")
+    s
+}

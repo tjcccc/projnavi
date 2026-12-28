@@ -1,0 +1,97 @@
+namespace navi
+
+priv fn valid_json(text: str) -> bool {
+    let c = std.json.Cursor.new(text)
+    c.skip_value() ?? { return false }
+    c.at_end()
+}
+
+priv fn allowed(kind: str) -> bool {
+    "module flow route test command risk concept note".split(" ").contains(kind)
+}
+
+pub fn problem(c: Claim) -> str {
+    if c.id.trim() == "" { return "Claim id must be a non-empty string." }
+    let prefix = "Claim ${c.id}"
+    if !allowed(c.kind) { return "$prefix has invalid type." }
+    if c.claim.trim() == "" { return "$prefix must include a non-empty claim string." }
+    for i in 0..c.evidence.len() {
+        let e = c.evidence[i]
+        if e.path.trim() == "" { return "$prefix evidence item ${i+1} must include a path." }
+        if e.lines.len() != 0 && e.lines.len() != 2 { return "$prefix evidence item ${i+1} lines must be [start, end]." }
+    }
+    if c.confidence < 0.0 || c.confidence > 1.0 { return "$prefix confidence must be between 0 and 1." }
+    if !"manual static-scan ai-inferred".split(" ").contains(c.source) { return "$prefix has invalid source." }
+    if (try std.time.parse_rfc3339(c.updatedAt)).is_err() && (try std.time.parse_date(c.updatedAt)).is_err() {
+        return "$prefix updatedAt must be an ISO timestamp string."
+    }
+    ""
+}
+
+// Only rescan fields for a diagnostic when the typed decoder rejects the record.
+pub fn malformed(line: str) -> str {
+    if !valid_json(line) { return "Invalid JSON in claims.jsonl." }
+    let c = std.json.Cursor.new(line)
+    if (c.kind() ?? .Null) != .Object { return "Claim line must be a JSON object." }
+    let id = c.str_or("id","") ?? ""
+    if id.trim() == "" { return "Claim id must be a non-empty string." }
+    if !allowed(c.str_or("type","") ?? "") { return "Claim $id has invalid type." }
+    if (c.str_or("claim","") ?? "").trim() == "" { return "Claim $id must include a non-empty claim string." }
+    for key in "topics keywords paths".split(" ") {
+        let f = c.field(key) ?? { return "Claim $id $key must be an array of strings." }
+        if (try f.decode<Vec<str>>()).is_err() { return "Claim $id $key must be an array of strings." }
+    }
+    let a = c.field("evidence") ?? { return "Claim $id evidence must be an array." }
+    if (a.kind() ?? .Null) != .Array { return "Claim $id evidence must be an array." }
+    let n: u64 = 0
+    while (a.next_elem() ?? .None) is .Some(e) {
+        n += 1
+        if (e.str_or("path","") ?? "").trim() == "" { return "Claim $id evidence item $n must include a path." }
+        if (e.get_field("lines") ?? .None) is .Some(f) {
+            if (f.decode<Vec<u64>>() ?? Vec.new<u64>()).len() != 2 { return "Claim $id evidence item $n lines must be [start, end]." }
+        }
+        if (try e.decode<Link>()).is_err() { return "Claim $id evidence item $n note must be a string." }
+    }
+    let confidence = c.f64_or("confidence",-1.0) ?? -1.0
+    if confidence < 0.0 || confidence > 1.0 { return "Claim $id confidence must be between 0 and 1." }
+    if !"manual static-scan ai-inferred".split(" ").contains(c.str_or("source","") ?? "") { return "Claim $id has invalid source." }
+    "Claim $id updatedAt must be an ISO timestamp string."
+}
+
+pub fn glossary(mut d: Data, text: str) {
+    let prefix = ".projnavi/glossary.json: "
+    if !valid_json(text) { d.warnings.push("${prefix}glossary.json contains invalid JSON."); return }
+    let c = std.json.Cursor.new(text)
+    if (c.kind() ?? .Null) != .Object { d.warnings.push("${prefix}glossary.json must contain a JSON object."); return }
+    let bad = "${prefix}glossary.json terms must be an array."
+    let terms = c.field("terms") ?? { d.warnings.push(move bad); return }
+    if (terms.kind() ?? .Null) != .Array { d.warnings.push(move bad); return }
+    let n: u64 = 0
+    while (terms.next_elem() ?? .None) is .Some(raw) {
+        n += 1
+        let name = raw.str_or("term","") ?? ""
+        if name.trim() == "" {
+            d.warnings.push("${prefix}Glossary term $n must include a non-empty term.")
+            continue
+        }
+        let t = raw.decode<Term>() ?? {
+            d.warnings.push("${prefix}Glossary term $name has invalid array fields.")
+            continue
+        }
+        if (raw.get_field("notes") ?? .None) is .Some(note) {
+            if (note.kind() ?? .Null) != .Str {
+                d.warnings.push("${prefix}Glossary term $name notes must be a string.")
+                continue
+            }
+        }
+        d.terms.push(move t)
+    }
+}
+
+test "invalid syntax differs from invalid schema" {
+    assert malformed("{oops") == "Invalid JSON in claims.jsonl."
+    assert malformed("{}") == "Claim id must be a non-empty string."
+    let d = Data {}
+    glossary(mut d,"{\"terms\":[{}, {\"term\":\"ok\",\"aliases\":[],\"topics\":[],\"mapsTo\":[],\"paths\":[]}]}")
+    assert d.terms.len() == 1 && d.warnings.len() == 1
+}
