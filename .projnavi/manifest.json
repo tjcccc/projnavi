@@ -1,7 +1,7 @@
 {
   "version": 1,
   "projnaviVersion": "0.5.1",
-  "generatedAt": "2026-12-28T13:35:12.077Z",
+  "generatedAt": "2026-12-28T15:52:48.657Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -30,8 +30,8 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "9b7891f77e73f4f9e52bbd736ef789a44e7920a9d6318d3d0d214c777ff4df01",
-      "size": 6197,
+      "hash": "16996ae663f8010bb5e1864149e65d84feb2bae3914fb41c16def743c57abaa3",
+      "size": 6052,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -65,13 +65,8 @@
       "category": "docs"
     },
     "docs/performance/README.md": {
-      "hash": "2b9a04a582bb0583a75ffd7103d648a7e76f0fabaf6dc18b7e89a89567cadcba",
-      "size": 7649,
-      "category": "docs"
-    },
-    "docs/performance/report.md": {
-      "hash": "cccbfbae173411dce9bc01d4cc44eebf8e945aea75b69a0c7942582f7ab5c0c3",
-      "size": 15770,
+      "hash": "01ab4011de803182081d2d750a8ee8c87c0ba752130545837189abd7a483c9f7",
+      "size": 1642,
       "category": "docs"
     },
     "eslint.config.mjs": {
@@ -90,13 +85,13 @@
       "category": "source"
     },
     "README.md": {
-      "hash": "6f0fac3a4b13f0f27f166edb3d907bf6edb0184241f62f93c050038da2195ef0",
-      "size": 9011,
+      "hash": "0e37e1904ecaa7527ef39c3de1ce2fdd8dbb54b2a5e34ff595adb217c2aec5e4",
+      "size": 8957,
       "category": "docs"
     },
     "rust/README.md": {
-      "hash": "f5e2fde0e9d1326efd0ccab8fc5c6fa0e4a098160d39b59d41bec4e9bd8b998d",
-      "size": 3258,
+      "hash": "42990de6f48790d1ece9353c4e3bbcb288874fa5336af109a3da684b913d87a1",
+      "size": 649,
       "category": "docs"
     },
     "scripts/compare-guide.mjs": {
@@ -566,7 +561,7 @@
     }
   },
   "inventory": {
-    "summary": "Detected Node package projnavi. Indexed 55 relevant files. Detected 8 test files.",
+    "summary": "Detected Node package projnavi. Indexed 54 relevant files. Detected 8 test files.",
     "packageName": "projnavi",
     "packageScripts": [
       "benchmark:guide",
@@ -588,7 +583,7 @@
     ],
     "fileCounts": {
       "source": 26,
-      "docs": 16,
+      "docs": 15,
       "config": 5,
       "test": 8
     },
