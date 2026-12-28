@@ -3,11 +3,7 @@ import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runGuide } from "./commands/guide.js";
-import { type AgentKind, runInit, runIntegrate } from "./commands/init.js";
-import { runNotes } from "./commands/notes.js";
-import { runOnboard } from "./commands/onboard.js";
-import { runVerify } from "./commands/verify.js";
+import type { AgentKind } from "./commands/init.js";
 import type { CommandResult } from "./commands/types.js";
 import { fail, ok } from "./commands/types.js";
 
@@ -72,23 +68,23 @@ async function dispatch(argv: string[], cwd: string): Promise<CommandResult> {
   try {
     switch (command) {
       case "init":
-        return runInit(cwd, parseInitOptions(rest));
+        return (await import("./commands/init.js")).runInit(cwd, parseInitOptions(rest));
       case "integrate":
-        return runIntegrate(cwd, parseInitOptions(rest));
+        return (await import("./commands/init.js")).runIntegrate(cwd, parseInitOptions(rest));
       case "onboard":
-        return runOnboard(cwd);
+        return (await import("./commands/onboard.js")).runOnboard(cwd);
       case "guide": {
         const maxItems = parseMaxItems(rest);
-        return runGuide(cwd, readPositional(rest), {
+        return (await import("./commands/guide.js")).runGuide(cwd, readPositional(rest), {
           format: readFlagValue(rest, "--format") === "json" ? "json" : "text",
           strict: rest.includes("--strict"),
           ...(maxItems !== undefined ? { maxItems } : {})
         });
       }
       case "notes":
-        return runNotes(cwd, readPositional(rest), { strict: rest.includes("--strict") });
+        return (await import("./commands/notes.js")).runNotes(cwd, readPositional(rest), { strict: rest.includes("--strict") });
       case "verify":
-        return runVerify(cwd, { nonStrict: rest.includes("--non-strict"), strict: rest.includes("--strict") });
+        return (await import("./commands/verify.js")).runVerify(cwd, { nonStrict: rest.includes("--non-strict"), strict: rest.includes("--strict") });
       default:
         return fail(`Unknown command: ${command}\n\n${HELP}`, 2);
     }

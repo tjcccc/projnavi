@@ -2,3 +2,5 @@ node_modules/
 dist/
 coverage/
 *.log
+
+scripts/perf/__pycache__/

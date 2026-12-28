@@ -6,11 +6,32 @@ import { isPlainObject } from "./schemas.js";
 import { normalizeRelPath, projnaviPath, resolveInRoot } from "./paths.js";
 import { createInitialManifest } from "./templates.js";
 
-export const PROJNAVI_VERSION = "0.5.0";
+export const PROJNAVI_VERSION = "0.5.1";
 
-export async function hashFile(filePath: string): Promise<string> {
-  const content = await fs.readFile(filePath);
-  return createHash("sha256").update(content).digest("hex");
+// Each batch slot hashes one file at a time. Reuse its buffer within this scan.
+export function createFileHasher() {
+  const buffers: Buffer[] = [];
+  return (filePath: string, slot: number) => {
+    const buffer = buffers[slot] ??= Buffer.allocUnsafe(64 * 1024);
+    return hashFile(filePath, buffer);
+  };
+}
+
+export async function hashFile(filePath: string, buffer: Buffer = Buffer.allocUnsafe(64 * 1024)): Promise<string> {
+  // Changed files and explicit evidence can exceed the scanner's size limit.
+  const file = await fs.open(filePath, "r");
+  try {
+    const hash = createHash("sha256");
+    while (true) {
+      const { bytesRead } = await file.read(buffer);
+      if (bytesRead === 0) {
+        return hash.digest("hex");
+      }
+      hash.update(buffer.subarray(0, bytesRead));
+    }
+  } finally {
+    await file.close();
+  }
 }
 
 export async function createFileEntry(

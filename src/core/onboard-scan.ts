@@ -1,9 +1,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import ignore from "ignore";
+import { orderedBatches } from "./batches.js";
 import { loadClaims } from "./claims.js";
 import { loadGlossary } from "./glossary.js";
-import { createFileEntry, PROJNAVI_VERSION } from "./manifest.js";
+import { createFileEntry, createFileHasher, PROJNAVI_VERSION } from "./manifest.js";
 import { loadNoteDocs } from "./notes.js";
 import { isInsideProjnavi, normalizeRelPath, relPath, resolveInRoot } from "./paths.js";
 import type { Claim, Glossary, Manifest, ManifestFileEntry, ManifestInventory } from "./schemas.js";
@@ -55,6 +56,7 @@ export interface OnboardResult {
 }
 
 interface ScannedFile {
+  size: number;
   path: string;
   category: ManifestFileEntry["category"];
 }
@@ -64,10 +66,13 @@ export async function scanForManifest(root: string): Promise<OnboardResult> {
   const files = await scanRepoFiles(root);
   const fileEntries: Manifest["files"] = {};
 
-  for (const file of files) {
-    try {
-      fileEntries[file.path] = await createFileEntry(root, file.path, file.category);
-    } catch (error) {
+  const hash = createFileHasher();
+  const hashes = orderedBatches(files, (file, slot) => hash(resolveInRoot(root, file.path), slot));
+  for await (const [file, result] of hashes) {
+    if (result.status === "fulfilled") {
+      fileEntries[file.path] = { hash: result.value, size: file.size, category: file.category };
+    } else {
+      const error: unknown = result.reason;
       warnings.push(`Skipped ${file.path}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -125,47 +130,40 @@ async function scanRepoFiles(root: string): Promise<ScannedFile[]> {
 async function walk(root: string, currentDir: string, ignoreMatcher: ReturnType<typeof ignore>, files: ScannedFile[]): Promise<void> {
   const entries = await fs.readdir(currentDir, { withFileTypes: true });
 
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+  const candidates = orderedBatches(entries, async (entry) => {
     const absolutePath = path.join(currentDir, entry.name);
     const relativePath = relPath(root, absolutePath);
-    const parts = relativePath.split("/");
-
-    if (parts.some((part) => HARD_IGNORE_DIRS.has(part))) {
-      continue;
+    if (relativePath.split("/").some((part) => HARD_IGNORE_DIRS.has(part)) || ignoreMatcher.ignores(relativePath)) {
+      return null;
     }
-
-    if (ignoreMatcher.ignores(relativePath)) {
-      continue;
-    }
-
     if (entry.isDirectory()) {
-      await walk(root, absolutePath, ignoreMatcher, files);
-      continue;
+      return absolutePath;
     }
-
     if (!entry.isFile()) {
-      continue;
+      return null;
     }
 
-    const category = await classifyRelevantFile(absolutePath, relativePath);
-    if (category) {
-      files.push({ path: relativePath, category });
+    const { size } = await fs.stat(absolutePath);
+    const category = size <= MAX_RELEVANT_FILE_SIZE ? classifyRelevantFile(relativePath) : null;
+    return category ? { path: relativePath, category, size } : null;
+  });
+
+  for await (const [, result] of candidates) {
+    if (result.status === "rejected") {
+      throw result.reason;
+    }
+    if (typeof result.value === "string") {
+      await walk(root, result.value, ignoreMatcher, files);
+    } else if (result.value) {
+      files.push(result.value);
     }
   }
 }
 
-async function classifyRelevantFile(
-  absolutePath: string,
-  relativePath: string
-): Promise<ManifestFileEntry["category"] | null> {
+function classifyRelevantFile(relativePath: string): ManifestFileEntry["category"] | null {
   const baseName = path.basename(relativePath);
   const extension = path.extname(relativePath);
-  const stat = await fs.stat(absolutePath);
-
-  if (stat.size > MAX_RELEVANT_FILE_SIZE) {
-    return null;
-  }
-
   if (isTestPath(relativePath)) {
     return "test";
   }
@@ -228,7 +226,7 @@ async function buildEvidenceEntries(
     try {
       const category = files[relativePath]?.category ?? (isTestPath(relativePath) ? "test" : "evidence");
       evidence[relativePath] = {
-        ...(await createFileEntry(root, relativePath, category)),
+        ...(files[relativePath] ?? await createFileEntry(root, relativePath, category)),
         claimIds: [...claimIds].sort()
       };
     } catch (error) {

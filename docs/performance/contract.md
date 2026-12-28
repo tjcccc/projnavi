@@ -1,0 +1,21 @@
+# CLI comparison contract
+
+Use commit `6370e27a32a5a0907e3af1335ec05a70c2b0fdda` as the behavioral reference. Run from the fixture root. The original comparison used 0.5.0. For checkpoint comparisons use matching version strings on both sides as described in the runbook. Match stdout, stderr, trailing newlines, status and ordered JSON arrays. The original CLI and its tests settle details outside this summary.
+
+## Repository and state
+
+- Interpret paths relative to the working directory. Store normalized forward-slash paths. Traverse real files and directories in deterministic order, honor the root `.gitignore` with the reference matcher, skip symlinks and prune `.git`, `node_modules`, `dist`, `build`, `coverage`, `.next`, `.turbo` and `.projnavi`.
+- Preserve the classifier in `src/core/onboard-scan.ts`. Files over 1 MiB are excluded from discovery. Test paths take priority, followed by known configs, README and Markdown, then supported source extensions. Explicit evidence can cover otherwise excluded files.
+- `onboard` initializes missing scaffold files, respects user edits and writes schema v1. Include SHA-256 of raw bytes, size, category, inventory, notes and sorted claim IDs per evidence path. Accept legacy timestamps. Preserve generation time and bytes on unchanged runs. A newly discovered file enters the index on onboarding.
+- `verify` checks the union of manifest files, notes, evidence, claim paths and glossary paths. Distinguish changed, missing and referenced-but-untracked paths. Check content even when size and timestamps agree. Changed or missing evidence makes linked claims stale. Keep report order and deduplication. Exit 1 on freshness failures with diagnostics on stderr. `--non-strict` reports them on stdout with status 0.
+- Claims are JSON Lines. Glossary JSON contains a terms array. Preserve parser warnings and `--strict` behavior. Notes include project Markdown and direct Markdown children in modules and flows.
+
+## Queries and integration
+
+- `guide` verifies freshness before ranking. Use the same case folding, token boundaries, phrase and overlap weights, confidence adjustment, stale multiplier (0.25), thresholds and locale-sensitive tie breaks as `src/core/search.ts` and `src/core/guide-ranking.ts`. Preserve warning text, paths, line references, evidence order and suggested tests. `--max-items` only caps Read first. Match text and `--format json`.
+- `notes` searches notes, terms and claims without a repository freshness scan. Return up to ten per group. Preserve version aliases, help and failure behavior including status 2 for unknown commands.
+- Preserve idempotent integration writes and managed policy markers, user text outside them, skill locations, and `--repo-doc` behavior. Exercise installers only in disposable homes and working copies. The timed suite excludes installers. Keep the TypeScript integration and entrypoint tests as additional acceptance criteria.
+
+## Port acceptance
+
+Run the [differential suite](README.md) first. It checks exact process output, parses JSON and checks metadata. Manifest rewrites compare parsed objects with generated time masked. Unchanged metadata must match byte for byte. Read-only cases assume trusted executables that leave sources untouched. Add targeted tests before claiming parity on other platforms, file permission errors, Unicode ordering, malformed manifests or concurrent edits.

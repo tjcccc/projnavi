@@ -8,6 +8,8 @@ Onboarding and freshness checks are coupled through `manifest.json`.
 
 `src/core/verify.ts` recomputes hashes for manifest, claim, evidence, and glossary paths. Changed or missing evidence marks related claims stale.
 
+The scanner and verifier use ordered batches in `src/core/batches.ts`. Each slot reuses its own hash buffer within a scan. Verification still reads full content. Guide shares a single manifest with verification. For runtime and compatibility measurements see `docs/performance/README.md` and `scripts/perf/run.py`.
+
 Relevant commands:
 
 - `src/commands/onboard.ts`

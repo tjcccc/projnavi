@@ -35,4 +35,25 @@ describe("verify command", () => {
     expect(nonStrict.exitCode).toBe(0);
     expect(nonStrict.stdout).toContain("src/api/users.ts changed");
   });
+
+  it("detects same-size edits with restored timestamps and deleted evidence", async () => {
+    const root = await makeTempRepo();
+    const file = path.join(root, "src/api/users.ts");
+    const fixedTime = new Date("2026-01-01T00:00:00Z");
+    await fs.utimes(file, fixedTime, fixedTime);
+    await runOnboard(root);
+    const stat = await fs.stat(file);
+    const content = await fs.readFile(file);
+    content[0] = content[0]! ^ 1;
+    await fs.writeFile(file, content);
+    await fs.utimes(file, stat.atime, stat.mtime);
+    await fs.unlink(path.join(root, "src/api/users.test.ts"));
+
+    const result = await runVerify(root, { nonStrict: false, strict: false });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("src/api/users.ts changed");
+    expect(result.stderr).toContain("src/api/users.test.ts is missing");
+    expect(result.stderr).toContain("claim-users-route-001");
+    expect(result.stderr).toContain("claim-users-test-001");
+  });
 });

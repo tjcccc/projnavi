@@ -183,6 +183,8 @@ Claude Code users can invoke the generated project skill directly:
 
 ## Development
 
+For external CLI timings, fixture generation and differential tests, see the [runtime benchmark](docs/performance/README.md) and [TypeScript findings](docs/performance/report.md). Python is only needed for these experiments. The separate `pnpm benchmark:guide` command measures investigation cost.
+
 ```bash
 pnpm install
 pnpm typecheck

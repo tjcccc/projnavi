@@ -1,5 +1,11 @@
 # DEVLOG
 
+## 2026-12-28 — v0.5.1 checkpoint for the TypeScript performance baseline
+
+- Preserved the original reference at `6370e27` and added an external CLI benchmark and compatibility checks. See [methodology](docs/performance/README.md) and [measurements](docs/performance/report.md).
+- Batched file reads in deterministic order, shared the guide manifest, reused scan metadata and loaded commands on demand. Full content verification remains mandatory. A serial retry handles descriptor exhaustion.
+- The 10,000-file guide median fell from 262 to 130 ms. Typecheck, build and 33 tests passed. Low descriptor limits were also tested on macOS. Repeat the comparison on other hosts before adopting thresholds.
+
 ## 2026-12-28 — Development guidance refresh
 
 - Aligned Codex and Claude Code project policies with optional agent integrations. Kept navigation local and required relevance and output-size comparisons for guide changes.

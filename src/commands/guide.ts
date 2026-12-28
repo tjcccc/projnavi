@@ -3,7 +3,7 @@ import { loadClaims, formatWarnings } from "../core/claims.js";
 import { loadGlossary } from "../core/glossary.js";
 import { readManifest } from "../core/manifest.js";
 import { loadNoteDocs } from "../core/notes.js";
-import { verifyFreshness } from "../core/verify.js";
+import { verifyAgainstManifest } from "../core/verify.js";
 import type { CommandResult } from "./types.js";
 import { fail, ok } from "./types.js";
 
@@ -25,11 +25,11 @@ export async function runGuide(root: string, task: string, options: GuideOptions
     return fail(parserWarnings.join("\n"));
   }
 
-  const [notes, manifest, verifyReport] = await Promise.all([
+  const [notes, manifest] = await Promise.all([
     loadNoteDocs(root),
-    readManifest(root),
-    verifyFreshness(root, claimsResult.value, glossaryResult.value)
+    readManifest(root)
   ]);
+  const verifyReport = await verifyAgainstManifest(root, manifest, claimsResult.value, glossaryResult.value);
 
   const brief = buildTaskBrief({
     task,

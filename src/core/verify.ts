@@ -1,6 +1,7 @@
 import type { Claim, Glossary, Manifest } from "./schemas.js";
-import { createFileEntry, readManifest } from "./manifest.js";
-import { normalizeRelPath } from "./paths.js";
+import { orderedBatches } from "./batches.js";
+import { createFileHasher, readManifest } from "./manifest.js";
+import { normalizeRelPath, resolveInRoot } from "./paths.js";
 
 export interface VerifyIssue {
   path: string;
@@ -19,6 +20,15 @@ export interface VerifyReport {
 
 export async function verifyFreshness(root: string, claims: Claim[], glossary: Glossary): Promise<VerifyReport> {
   const manifest = await readManifest(root);
+  return verifyAgainstManifest(root, manifest, claims, glossary);
+}
+
+export async function verifyAgainstManifest(
+  root: string,
+  manifest: Manifest | null,
+  claims: Claim[],
+  glossary: Glossary
+): Promise<VerifyReport> {
   if (!manifest) {
     return {
       changedFiles: [],
@@ -29,25 +39,24 @@ export async function verifyFreshness(root: string, claims: Claim[], glossary: G
     };
   }
 
-  return verifyAgainstManifest(root, manifest, claims, glossary);
-}
-
-export async function verifyAgainstManifest(
-  root: string,
-  manifest: Manifest,
-  claims: Claim[],
-  glossary: Glossary
-): Promise<VerifyReport> {
   const targets = collectVerifyTargets(manifest, claims, glossary);
   const changedFiles: VerifyIssue[] = [];
   const missingFiles: VerifyIssue[] = [];
   const untrackedFiles: VerifyIssue[] = [];
   const staleClaimIds = new Set<string>();
 
-  for (const target of targets) {
-    const knownEntry = manifest.evidence[target.path] ?? manifest.files[target.path] ?? manifest.notes[target.path];
+  const hashFile = createFileHasher();
+  const checks = orderedBatches(targets, async (target, slot) => {
+    const known = manifest.evidence[target.path] ?? manifest.files[target.path] ?? manifest.notes[target.path];
+    if (!known) {
+      return "untracked";
+    }
+    const hash = await hashFile(resolveInRoot(root, target.path), slot);
+    return hash === known.hash ? "fresh" : "changed";
+  });
 
-    if (!knownEntry) {
+  for await (const [target, result] of checks) {
+    if (result.status === "fulfilled" && result.value === "untracked") {
       untrackedFiles.push({
         path: target.path,
         kind: "untracked",
@@ -57,34 +66,28 @@ export async function verifyAgainstManifest(
       continue;
     }
 
-    try {
-      const currentEntry = await createFileEntry(root, target.path, knownEntry.category);
-      if (currentEntry.hash !== knownEntry.hash) {
-        changedFiles.push({
-          path: target.path,
-          kind: "changed",
-          claims: target.claims,
-          message: `${target.path} changed since manifest generation.`
-        });
-        for (const claimId of target.claims) {
-          staleClaimIds.add(claimId);
-        }
+    if (result.status === "rejected") {
+      if (!isNodeError(result.reason) || result.reason.code !== "ENOENT") {
+        throw result.reason;
       }
-    } catch (error) {
-      if (isNodeError(error) && error.code === "ENOENT") {
-        missingFiles.push({
-          path: target.path,
-          kind: "missing",
-          claims: target.claims,
-          message: `${target.path} is missing.`
-        });
-        for (const claimId of target.claims) {
-          staleClaimIds.add(claimId);
-        }
-        continue;
-      }
-
-      throw error;
+      missingFiles.push({
+        path: target.path,
+        kind: "missing",
+        claims: target.claims,
+        message: `${target.path} is missing.`
+      });
+    } else if (result.value === "changed") {
+      changedFiles.push({
+        path: target.path,
+        kind: "changed",
+        claims: target.claims,
+        message: `${target.path} changed since manifest generation.`
+      });
+    } else {
+      continue;
+    }
+    for (const claimId of target.claims) {
+      staleClaimIds.add(claimId);
     }
   }
 
