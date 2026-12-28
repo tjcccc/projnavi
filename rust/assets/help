@@ -1,0 +1,18 @@
+projnavi
+
+Usage:
+  projnavi --version | -v
+  projnavi init [--force] [--agent codex|claude|cursor|opencode] [--repo-doc] [--agent-doc <path>] [--skills-dir <skills-folder>]
+  projnavi integrate [--force] [--agent codex|claude|cursor|opencode] [--repo-doc] [--agent-doc <path>] [--skills-dir <skills-folder>]
+  projnavi onboard
+  projnavi guide "<task>" [--format json] [--strict] [--max-items <n>]
+  projnavi notes <topic> [--strict]
+  projnavi verify [--non-strict] [--strict]
+
+Integration notes:
+  --agent codex installs the global Codex skill and adds repo AGENTS.md policy guidance.
+  --agent codex --repo-doc updates only repo AGENTS.md policy guidance.
+  --agent-doc <path> adds managed projnavi policy guidance to a custom agent instruction file.
+  --skills-dir <skills-folder> creates <skills-folder>/projnavi/SKILL.md.
+
+projnavi is local and deterministic. It reads .projnavi files and produces navigation advice, not ground truth.

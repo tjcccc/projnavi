@@ -1,7 +1,7 @@
 {
   "version": 1,
   "projnaviVersion": "0.5.1",
-  "generatedAt": "2026-12-28T12:54:04.928Z",
+  "generatedAt": "2026-12-28T13:35:12.077Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -30,8 +30,8 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "58271b4a95340e50d0c7c37e613bbc9e8549fc36bc18f2870159a0f5584a3629",
-      "size": 6022,
+      "hash": "9b7891f77e73f4f9e52bbd736ef789a44e7920a9d6318d3d0d214c777ff4df01",
+      "size": 6197,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -92,6 +92,11 @@
     "README.md": {
       "hash": "6f0fac3a4b13f0f27f166edb3d907bf6edb0184241f62f93c050038da2195ef0",
       "size": 9011,
+      "category": "docs"
+    },
+    "rust/README.md": {
+      "hash": "f5e2fde0e9d1326efd0ccab8fc5c6fa0e4a098160d39b59d41bec4e9bd8b998d",
+      "size": 3258,
       "category": "docs"
     },
     "scripts/compare-guide.mjs": {
@@ -561,7 +566,7 @@
     }
   },
   "inventory": {
-    "summary": "Detected Node package projnavi. Indexed 54 relevant files. Detected 8 test files.",
+    "summary": "Detected Node package projnavi. Indexed 55 relevant files. Detected 8 test files.",
     "packageName": "projnavi",
     "packageScripts": [
       "benchmark:guide",
@@ -576,13 +581,14 @@
     ],
     "topLevelDirectories": [
       "docs",
+      "rust",
       "scripts",
       "src",
       "test"
     ],
     "fileCounts": {
       "source": 26,
-      "docs": 15,
+      "docs": 16,
       "config": 5,
       "test": 8
     },

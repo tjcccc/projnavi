@@ -1,0 +1,13 @@
+# Project Notes
+
+<!-- projnavi-template: project-v1 -->
+
+Use this file for durable, human-reviewed project context.
+
+## Overview
+
+Describe what this repository does.
+
+## Inventory
+
+Run `projnavi onboard` to generate a conservative local inventory.

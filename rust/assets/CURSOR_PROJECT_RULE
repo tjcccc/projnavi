@@ -1,0 +1,14 @@
+---
+description: Use projnavi before broad or ambiguous codebase work.
+alwaysApply: true
+---
+
+# projnavi
+
+projnavi is a local navigation layer for coding agents. Humans initialize it; agents use it before broad work.
+
+Use the installed projnavi skill for `projnavi onboard` and `projnavi benchmark` requests when available. Keep this rule as policy guidance only.
+
+Before broad or ambiguous codebase work, run this terminal command: `projnavi guide "<task>"`. Use guide output as navigation advice only, then verify source files and tests before editing.
+
+`projnavi guide` works best for high-entropy tasks such as cross-layer changes, frontend/display behavior, project-specific concepts, architecture-sensitive edits, provider integrations, scattered ownership, or unclear naming. It is not meant to replace `rg` for obvious single-slice backend/API tasks. For simple tasks, normal search may be just as efficient; projnavi may still improve relevance, but may not reduce output size. Use `--max-items <n>` when you need to cap only the `Read first` list.

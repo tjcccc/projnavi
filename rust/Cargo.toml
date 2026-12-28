@@ -1,0 +1,13 @@
+[package]
+name = "projnavi"
+version = "0.5.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+chrono = "0.4"
+ignore = "0.4"
+icu_collator = "2"
+rayon = "1"
