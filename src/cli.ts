@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-import { realpathSync } from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import type { AgentKind } from "./commands/init.js";
-import type { CommandResult } from "./commands/types.js";
-import { fail, ok } from "./commands/types.js";
+import { realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AgentKind } from './commands/init.js';
+import type { CommandResult } from './commands/types.js';
+import { fail, ok } from './commands/types.js';
 
 const require = createRequire(import.meta.url);
-const VERSION = (require("../package.json") as { version: string }).version;
+const VERSION = (require('../package.json') as { version: string }).version;
 
 export interface CliIO {
   cwd: string;
@@ -39,7 +39,7 @@ export async function runCli(argv = process.argv.slice(2), partialIO: Partial<Cl
   const io: CliIO = {
     cwd: partialIO.cwd ?? process.cwd(),
     writeOut: partialIO.writeOut ?? ((message) => process.stdout.write(message)),
-    writeErr: partialIO.writeErr ?? ((message) => process.stderr.write(message))
+    writeErr: partialIO.writeErr ?? ((message) => process.stderr.write(message)),
   };
 
   const result = await dispatch(argv, io.cwd);
@@ -57,34 +57,39 @@ export async function runCli(argv = process.argv.slice(2), partialIO: Partial<Cl
 async function dispatch(argv: string[], cwd: string): Promise<CommandResult> {
   const [command, ...rest] = argv;
 
-  if (!command || command === "--help" || command === "-h" || command === "help") {
+  if (!command || command === '--help' || command === '-h' || command === 'help') {
     return ok(HELP);
   }
 
-  if (command === "--version" || command === "-v" || command === "version") {
+  if (command === '--version' || command === '-v' || command === 'version') {
     return ok(VERSION);
   }
 
   try {
     switch (command) {
-      case "init":
-        return (await import("./commands/init.js")).runInit(cwd, parseInitOptions(rest));
-      case "integrate":
-        return (await import("./commands/init.js")).runIntegrate(cwd, parseInitOptions(rest));
-      case "onboard":
-        return (await import("./commands/onboard.js")).runOnboard(cwd);
-      case "guide": {
+      case 'init':
+        return (await import('./commands/init.js')).runInit(cwd, parseInitOptions(rest));
+      case 'integrate':
+        return (await import('./commands/init.js')).runIntegrate(cwd, parseInitOptions(rest));
+      case 'onboard':
+        return (await import('./commands/onboard.js')).runOnboard(cwd);
+      case 'guide': {
         const maxItems = parseMaxItems(rest);
-        return (await import("./commands/guide.js")).runGuide(cwd, readPositional(rest), {
-          format: readFlagValue(rest, "--format") === "json" ? "json" : "text",
-          strict: rest.includes("--strict"),
-          ...(maxItems !== undefined ? { maxItems } : {})
+        return (await import('./commands/guide.js')).runGuide(cwd, readPositional(rest), {
+          format: readFlagValue(rest, '--format') === 'json' ? 'json' : 'text',
+          strict: rest.includes('--strict'),
+          ...(maxItems !== undefined ? { maxItems } : {}),
         });
       }
-      case "notes":
-        return (await import("./commands/notes.js")).runNotes(cwd, readPositional(rest), { strict: rest.includes("--strict") });
-      case "verify":
-        return (await import("./commands/verify.js")).runVerify(cwd, { nonStrict: rest.includes("--non-strict"), strict: rest.includes("--strict") });
+      case 'notes':
+        return (await import('./commands/notes.js')).runNotes(cwd, readPositional(rest), {
+          strict: rest.includes('--strict'),
+        });
+      case 'verify':
+        return (await import('./commands/verify.js')).runVerify(cwd, {
+          nonStrict: rest.includes('--non-strict'),
+          strict: rest.includes('--strict'),
+        });
       default:
         return fail(`Unknown command: ${command}\n\n${HELP}`, 2);
     }
@@ -95,23 +100,23 @@ async function dispatch(argv: string[], cwd: string): Promise<CommandResult> {
 
 function readPositional(args: string[]): string {
   const positionals = args.filter((arg, index) => {
-    if (arg.startsWith("--")) {
+    if (arg.startsWith('--')) {
       return false;
     }
 
     const previous = args[index - 1];
-    return previous !== "--format" && previous !== "--max-items";
+    return previous !== '--format' && previous !== '--max-items';
   });
 
   if (positionals.length === 0) {
-    throw new Error("Missing required argument.");
+    throw new Error('Missing required argument.');
   }
 
-  return positionals.join(" ");
+  return positionals.join(' ');
 }
 
 function parseMaxItems(args: string[]): number | undefined {
-  const index = args.indexOf("--max-items");
+  const index = args.indexOf('--max-items');
   if (index === -1) {
     return undefined;
   }
@@ -119,7 +124,7 @@ function parseMaxItems(args: string[]): number | undefined {
   const value = args[index + 1];
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
-    throw new Error("--max-items must be an integer between 1 and 50.");
+    throw new Error('--max-items must be an integer between 1 and 50.');
   }
 
   return parsed;
@@ -142,27 +147,27 @@ function parseInitOptions(args: string[]): {
   skillsDirs?: string[];
 } {
   const agentOption = parseInitAgent(args);
-  const agentDocs = readFlagValues(args, "--agent-doc");
-  const skillsDirs = readFlagValues(args, "--skills-dir");
+  const agentDocs = readFlagValues(args, '--agent-doc');
+  const skillsDirs = readFlagValues(args, '--skills-dir');
 
   return {
-    force: args.includes("--force"),
+    force: args.includes('--force'),
     ...agentOption,
-    ...(args.includes("--repo-doc") ? { repoDoc: true } : {}),
+    ...(args.includes('--repo-doc') ? { repoDoc: true } : {}),
     ...(agentDocs.length > 0 ? { agentDocs } : {}),
-    ...(skillsDirs.length > 0 ? { skillsDirs } : {})
+    ...(skillsDirs.length > 0 ? { skillsDirs } : {}),
   };
 }
 
 function parseInitAgent(args: string[]): { agent?: AgentKind } {
-  const agent = readFlagValue(args, "--agent");
+  const agent = readFlagValue(args, '--agent');
   if (!agent) {
     return {};
   }
 
-  if (agent !== "codex" && agent !== "claude" && agent !== "cursor" && agent !== "opencode") {
+  if (agent !== 'codex' && agent !== 'claude' && agent !== 'cursor' && agent !== 'opencode') {
     throw new Error(
-      `Unsupported agent: ${agent}. Supported agents: codex, claude, cursor, opencode. For other tools, use --agent-doc or --skills-dir.`
+      `Unsupported agent: ${agent}. Supported agents: codex, claude, cursor, opencode. For other tools, use --agent-doc or --skills-dir.`,
     );
   }
 
@@ -178,7 +183,7 @@ function readFlagValues(args: string[], flag: string): string[] {
     }
 
     const value = args[index + 1];
-    if (!value || value.startsWith("--")) {
+    if (!value || value.startsWith('--')) {
       throw new Error(`${flag} requires a value.`);
     }
 
@@ -189,11 +194,11 @@ function readFlagValues(args: string[], flag: string): string[] {
 }
 
 function ensureTrailingNewline(value: string): string {
-  return value.endsWith("\n") ? value : `${value}\n`;
+  return value.endsWith('\n') ? value : `${value}\n`;
 }
 
 const currentFile = realpathSync(fileURLToPath(import.meta.url));
-const invokedFile = process.argv[1] ? realpathOrResolved(process.argv[1]) : "";
+const invokedFile = process.argv[1] ? realpathOrResolved(process.argv[1]) : '';
 
 if (currentFile === invokedFile) {
   runCli().then((exitCode) => {

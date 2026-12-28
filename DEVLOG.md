@@ -1,5 +1,11 @@
 # DEVLOG
 
+## 2026-12-28 — Finalized the shared CLI baseline
+
+- Kept the 64-slot limit. A longer small-tree trial did not reproduce the P95 regression. Reducing concurrency cost more time without saving CPU. See the [verification follow-up](docs/performance/report.md#verification-follow-up).
+- Expanded the differential suite to 31 synthetic cases per size and checked source integrity and manifest interoperability. The final comparison covered 74 cases across two full synthetic suites, six large-tree cases and six marifold cases.
+- All 33 TypeScript tests passed. Biome passed on the seven baseline TypeScript files. The 27 remaining findings predate this work and affect other files.
+
 ## 2026-12-28 — v0.5.1 checkpoint for the TypeScript performance baseline
 
 - Preserved the original reference at `6370e27` and added an external CLI benchmark and compatibility checks. See [methodology](docs/performance/README.md) and [measurements](docs/performance/report.md).

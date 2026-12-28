@@ -70,7 +70,17 @@ def change(root, state, manifest):
             path.write_bytes(data)
 
     try:
-        if state == "missing":
+        if state == "legacy":
+            data = json.loads((meta / "manifest.json").read_bytes())
+            data["files"][evidence]["mtimeMs"] = 1
+            replace(meta / "manifest.json", json.dumps(data).encode())
+        elif state == "untracked":
+            data = json.loads((meta / "glossary.json").read_bytes())
+            data["terms"][0]["paths"].append("src/untracked.ts")
+            replace(meta / "glossary.json", json.dumps(data).encode())
+        elif state == "bad-glossary":
+            replace(meta / "glossary.json", b"{")
+        elif state == "missing":
             replace(meta / "manifest.json", None)
         elif state == "invalid":
             replace(meta / "claims.jsonl", b"{oops\n")

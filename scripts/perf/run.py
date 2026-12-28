@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 from fixtures import change, copy_real, generate
@@ -37,13 +38,23 @@ def invoke(command, root):
         return (proc.returncode, out.read(), err.read()), [wall, cpu, rss]
 
 
-def snapshot(meta, normalize=False):
+def snapshot(meta, normalize=False, *, sources=False):
     digest = hashlib.sha256()
     for path in sorted(meta.rglob("*")):
+        if sources and path.relative_to(meta).parts[0] == ".projnavi":
+            continue
+        if path.is_symlink():
+            raise AssertionError(f"Unexpected symlink: {path.relative_to(meta)}")
         if path.is_file():
             data = path.read_bytes()
-            if normalize and path.name == "manifest.json":
+            if normalize and path == meta / "manifest.json":
                 obj = json.loads(data)
+                try:
+                    stamp = datetime.fromisoformat(obj["generatedAt"])
+                except (KeyError, TypeError, ValueError) as error:
+                    raise AssertionError("Expected an ISO 8601 generatedAt in manifest.json") from error
+                if stamp.tzinfo is None:
+                    raise AssertionError("Manifest timestamp must include a time zone")
                 obj["generatedAt"] = "<time>"
                 data = json.dumps(obj, sort_keys=True).encode()
             digest.update(json.dumps([path.relative_to(meta).as_posix(), len(data)]).encode())
@@ -63,6 +74,10 @@ def cases(query, real, full):
     yield "initial", ["onboard"]
     if not full:
         return
+    yield "help", ["--help"]
+    yield "legacy", ["verify"]
+    yield "untracked", ["verify"]
+    yield "bad-glossary", ["notes", query, "--strict"]
     yield "miss", ["guide", "zzunmatched"]
     yield "unknown", ["unknown-command"]
     yield "usage", ["guide", query, "--max-items", "0"]
@@ -76,13 +91,14 @@ def cases(query, real, full):
         yield state + "-scan", ["onboard"]
 
 
-def run_case(root, state, argv, implementations, warmup, repeat):
+def run_case(root, state, argv, implementations, warmup, repeat, check):
     meta = root / ".projnavi"
     saved = root.parent / "saved"
     scan = argv == ["onboard"]
     if scan:
         shutil.copytree(meta, saved)
     before = snapshot(meta)
+    sources = snapshot(root, sources=True) if check else None
     expected = None
     results = {key: [] for key in implementations}
     for i in range(-warmup, repeat):
@@ -97,10 +113,10 @@ def run_case(root, state, argv, implementations, warmup, repeat):
             code, stdout, stderr = output
             if code < 0 or code > 2:
                 raise RuntimeError((state, label, code, stderr[:200]))
-            failures = {"one", "deleted", "1%", "30%", "usage", "invalid", "missing"}
+            failures = {"untracked", "bad-glossary", "one", "deleted", "1%", "30%", "usage", "invalid", "missing"}
             expected_code = 2 if state == "unknown" else int(state in failures)
             if code != expected_code:
-                raise RuntimeError((state, stderr[:200]))
+                raise RuntimeError((state, label, code, expected_code, stderr[:200]))
             if "--format" in argv:
                 json.loads(stdout)
             if state in {"one", "deleted"} and (code != 1 or b"route-0" not in stderr):
@@ -108,11 +124,22 @@ def run_case(root, state, argv, implementations, warmup, repeat):
             after = snapshot(meta, scan and state != "onboard")
             if (not scan or state == "onboard") and before != after:
                 raise AssertionError(f"{label} mutated metadata during {state}")
-            actual = (output, after)
+            if check and state == "initial":
+                # A port must consume its own manifest and produce one the reference accepts.
+                stable = snapshot(meta)
+                for reader in (prefix, next(iter(implementations.values()))):
+                    verified, _ = invoke(reader + ["verify"], root)
+                    if verified != (0, b"All tracked projnavi data is fresh.\n", b"") or snapshot(meta) != stable:
+                        raise AssertionError(f"Cannot verify {label} manifest with {reader}")
+            if check and sources != snapshot(root, sources=True):
+                raise AssertionError(f"{label} mutated repository files during {state}")
+            actual = (*output, after)
             if expected is None:
                 expected = actual
             if expected != actual:
-                raise AssertionError(f"{label} differs in {state}: check stdout, stderr, status or metadata")
+                fields = ("status", "stdout", "stderr", "metadata")
+                differences = [key for key, a, b in zip(fields, expected, actual) if a != b]
+                raise AssertionError(f"{label} differs in {state}: {', '.join(differences)}")
             if i >= 0:
                 results[label].append(sample)
     if scan:
@@ -147,9 +174,14 @@ def suite(options, commands, size, root):
         if state == "initial":
             meta.rename(root.parent / "ready")
             initial.rename(meta)
-        mutation = "one" if state == "non-strict" else state.split("-")[0]
+        mutation = {
+            "non-strict": "one",
+            "deleted-guide": "deleted",
+            "missing-guide": "missing",
+            "invalid-warn": "invalid",
+        }.get(state, state.removesuffix("-scan"))
         with change(root, mutation if not real else "", manifest):
-            row = run_case(root, state, argv, commands, options.warmup, options.repeat)
+            row = run_case(root, state, argv, commands, options.warmup, options.repeat, options.check)
         if state == "initial":
             meta.rename(initial)
             (root.parent / "ready").rename(meta)
@@ -174,13 +206,22 @@ def main():
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--check", action="store_true", help="Run all contract cases once against a reference")
     args = parser.parse_args()
-    commands = {name: shlex.split(cmd) for name, cmd in (v.split("=", 1) for v in args.cli)}
+    commands = {}
+    for spec in args.cli:
+        label, _, command = spec.partition("=")
+        try:
+            prefix = shlex.split(command)
+        except ValueError as error:
+            parser.error(str(error))
+        if not label or not prefix or label in commands:
+            parser.error("Each --cli needs a unique label and command, e.g. ts=node /path/to/cli.js")
+        commands[label] = prefix
     if args.check:
         if len(commands) < 2:
             parser.error("--check requires at least two implementations")
         args.full, args.repeat, args.warmup = True, 1, 0
-    if args.repeat < 1 or args.warmup < 0 or len(commands) != len(args.cli):
-        parser.error("Use unique labels and valid sample counts")
+    if args.repeat < 1 or args.warmup < 0:
+        parser.error("Use a positive repeat count and nonnegative warm-up count")
     print(platform.platform(), sys.version.split()[0], file=sys.stderr)
     selected = {name for name, _ in cases(args.query, bool(args.repo), args.full)}
     if args.only and not set(args.only.split(",")).issubset(selected):

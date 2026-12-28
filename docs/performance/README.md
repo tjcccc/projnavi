@@ -46,12 +46,23 @@ For CPU profiles create an output directory outside the repo and pass a separate
 
 Keep the driver and fixtures pinned to a common baseline commit. Build each candidate separately in release mode. Repeat `--cli "label='/absolute/path/to/program' extra-arguments"` for any number of candidates. Prefixes use shell-style quoting parsed with Python shlex and execute without a shell. The driver appends the same CLI arguments for every implementation. Invoke the binary directly so build tools and launchers do not enter the measurement. Start with `--check --sizes 100,1000` using the original as the first implementation. For performance prefer pairs with optimized TypeScript as the first implementation.
 
+Run from the baseline worktree after building the TypeScript CLI. Set `PORT` to the absolute path of a candidate executable that implements the 0.5.1 CLI. The candidate needs no Node.js bindings. Both programs receive identical argument arrays and a temporary repository as their working directory. The first implementation seeds the manifest and supplies expected output.
+
+```bash
+work=$(mktemp -d)
+python3 scripts/perf/run.py --check --sizes 100,1000 \
+  --cli "ts='$PWD/dist/cli.js'" --cli "candidate='${PORT:?set PORT}'"
+python3 scripts/perf/run.py --sizes 100,1000,10000 \
+  --cli "ts='$PWD/dist/cli.js'" --cli "candidate='${PORT:?set PORT}'" > "$work/port.jsonl"
+python3 scripts/perf/report.py < "$work/port.jsonl"
+```
+
 ## Workloads
 
 - Synthetic counts describe generated workload files. Each hundred includes TypeScript, TSX, JS, tests, Markdown, Python, a gitignored generated directory and hard-ignored dist files. Two extra files exercise exactly 1 MiB and one byte above. Every 20 files add one claim, evidence path and glossary term. Every 100 add a module note. Overlapping domains exercise tie breaks. The driver generates the tree in a temporary directory and removes it on normal exit.
 - The first CLI seeds a shared onboarded snapshot. `initial` restores the original authored metadata without a manifest or example notes. `onboard` starts from the unchanged seeded state. Other default rows exercise version, a short text query, a longer JSON query capped at three, verification and note search. Real repositories use the six steady-state cases.
-- `--full` adds misses, unknown commands, invalid limits, strict and permissive malformed claims, deleted evidence, missing manifests, non-strict verification and changes to one file, 1% or 30% of indexed files (rounded down, minimum one). Edits replace the first byte and restore timestamps. Each set starts with route-0 and continues in path order. Added files are unreferenced. Plain mutation names run verify, and `-scan` runs onboard. Use `--only` with comma-separated case names to isolate workloads.
-- `--check` runs the full applicable cases once, without warm-up. A mismatch fails the run. The driver compares output bytes on both streams, status and metadata file names and contents. It also parses guide JSON. New or regenerated manifests ignore only the value of `generatedAt` and JSON object serialization (spacing and key order). Array order matters. Repeated unchanged onboard and read-only commands must preserve the exact metadata bytes. No stdout or stderr normalization is allowed.
+- `--full` adds help, legacy mtime fields, an untracked glossary reference, strict malformed glossary handling, misses, unknown commands, invalid limits, strict and permissive malformed claims, deleted evidence, missing manifests, non-strict verification and changes to one file, 1% or 30% of indexed files (rounded down, minimum one). Edits replace the first byte and restore timestamps. Each set starts with route-0 and continues in path order. Added files are unreferenced. Plain mutation names run verify, and `-scan` runs onboard. Use `--only` with comma-separated case names to isolate workloads.
+- `--check` runs the full applicable cases once, without warm-up. A mismatch fails the run. The driver compares output bytes on both streams, status and metadata file names and contents. It also parses guide JSON. New or regenerated manifests ignore only the value of `generatedAt` and JSON object serialization (spacing and key order). Array order matters. Repeated unchanged onboard and read-only commands must preserve the exact metadata bytes. The generated timestamp must exist and include a time zone. No stdout or stderr normalization is allowed. In check mode only, the driver hashes source files before and after each case and asks both the writer and reference to verify newly generated manifests. The expanded suite has 31 synthetic cases per size. The original timing matrix predates the four extra cases.
 
 ## Measurements
 

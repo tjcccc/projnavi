@@ -96,6 +96,20 @@ On marifold, guide saved 13.18 ms (56.30 to 43.12 ms), verify saved 12.01 ms and
 | real | verify | base/ts | 52.70 → 40.69 | 53.46 → 41.92 | 1.30× | 57.4 → 64.7 | 72.9 → 72.4 | 36/0 | 0 |
 | real | notes | base/ts | 29.63 → 26.86 | 30.75 → 27.53 | 1.10× | 30.3 → 27.4 | 61.9 → 59.6 | 4769/0 | 0 |
 
+## Verification follow-up
+
+The original small verify P95 increased by 4.84 ms (12.5%), from 38.64 to 43.48 ms. In a [follow-up](../../scripts/perf/results/verification-review.jsonl) using the 0.5.1 version alignment, 101 samples per build after one warm-up gave 32.83 ms for the reference and 30.40 ms for optimized TypeScript. The original tail regression did not reproduce. Treat both sessions as observations under uncontrolled host load.
+
+The CPU increase did reproduce. In the primary 10,000-file matrix, median CPU rose 11.1% for verify, 1.9% for guide and 1.2% for repeated onboard. On marifold those increases were 12.9%, 8.4% and 0.4%. The separate verify trial below used 15 samples per build on 10,000 files. The third executable was a disposable copy of the optimized build with only the batch limit reduced from 64 to 16. Use `--only verify --repeat 15 --sizes 10000` with labels base, ts and less. For the small trial use 101 repetitions and size 100. The three-program order alternated forward and reverse, leaving ts in the middle.
+
+| Build | Median wall ms | Median CPU ms | Median peak MiB |
+| --- | ---: | ---: | ---: |
+| Reference | 229.51 | 249.8 | 96.5 |
+| 64 slots | 121.30 | 298.2 | 92.4 |
+| 16 slots | 136.65 | 302.8 | 91.5 |
+
+Keep 64 slots. Against the reference, this trial spent 48.4 ms more CPU (+19.4%) and saved 108.21 ms elapsed (47.1%). Fewer slots lost latency without saving CPU. The CLI favors interactive response time. Revisit the decision if concurrent invocations compete for a fixed CPU budget.
+
 ## Limitations and next comparison
 
 This is a local, generally warm filesystem study on one host and one Node version. Neither cold caches, other platforms, slow network mounts, power state nor background load were controlled. Concurrent writers can race a scan. Use stable snapshots for comparisons. Both implementations still scale with tracked bytes and path count. Batching can wait on a slow file, and shared CPU or storage can make higher concurrency less helpful. No speedup should be extrapolated to end-to-end agent work without measuring invocation frequency and agent latency.

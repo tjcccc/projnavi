@@ -1,11 +1,11 @@
-import type { Claim, Glossary, Manifest } from "./schemas.js";
-import { orderedBatches } from "./batches.js";
-import { createFileHasher, readManifest } from "./manifest.js";
-import { normalizeRelPath, resolveInRoot } from "./paths.js";
+import { orderedBatches } from './batches.js';
+import { createFileHasher, readManifest } from './manifest.js';
+import { normalizeRelPath, resolveInRoot } from './paths.js';
+import type { Claim, Glossary, Manifest } from './schemas.js';
 
 export interface VerifyIssue {
   path: string;
-  kind: "changed" | "missing" | "untracked";
+  kind: 'changed' | 'missing' | 'untracked';
   claims: string[];
   message: string;
 }
@@ -27,7 +27,7 @@ export async function verifyAgainstManifest(
   root: string,
   manifest: Manifest | null,
   claims: Claim[],
-  glossary: Glossary
+  glossary: Glossary,
 ): Promise<VerifyReport> {
   if (!manifest) {
     return {
@@ -35,7 +35,7 @@ export async function verifyAgainstManifest(
       missingFiles: [],
       untrackedFiles: [],
       staleClaims: [],
-      manifestFound: false
+      manifestFound: false,
     };
   }
 
@@ -49,39 +49,39 @@ export async function verifyAgainstManifest(
   const checks = orderedBatches(targets, async (target, slot) => {
     const known = manifest.evidence[target.path] ?? manifest.files[target.path] ?? manifest.notes[target.path];
     if (!known) {
-      return "untracked";
+      return 'untracked';
     }
     const hash = await hashFile(resolveInRoot(root, target.path), slot);
-    return hash === known.hash ? "fresh" : "changed";
+    return hash === known.hash ? 'fresh' : 'changed';
   });
 
   for await (const [target, result] of checks) {
-    if (result.status === "fulfilled" && result.value === "untracked") {
+    if (result.status === 'fulfilled' && result.value === 'untracked') {
       untrackedFiles.push({
         path: target.path,
-        kind: "untracked",
+        kind: 'untracked',
         claims: target.claims,
-        message: `${target.path} is referenced but not tracked in manifest.json. Run projnavi onboard.`
+        message: `${target.path} is referenced but not tracked in manifest.json. Run projnavi onboard.`,
       });
       continue;
     }
 
-    if (result.status === "rejected") {
-      if (!isNodeError(result.reason) || result.reason.code !== "ENOENT") {
+    if (result.status === 'rejected') {
+      if (!isNodeError(result.reason) || result.reason.code !== 'ENOENT') {
         throw result.reason;
       }
       missingFiles.push({
         path: target.path,
-        kind: "missing",
+        kind: 'missing',
         claims: target.claims,
-        message: `${target.path} is missing.`
+        message: `${target.path} is missing.`,
       });
-    } else if (result.value === "changed") {
+    } else if (result.value === 'changed') {
       changedFiles.push({
         path: target.path,
-        kind: "changed",
+        kind: 'changed',
         claims: target.claims,
-        message: `${target.path} changed since manifest generation.`
+        message: `${target.path} changed since manifest generation.`,
       });
     } else {
       continue;
@@ -96,18 +96,22 @@ export async function verifyAgainstManifest(
     missingFiles,
     untrackedFiles,
     staleClaims: [...staleClaimIds].sort(),
-    manifestFound: true
+    manifestFound: true,
   };
 }
 
 function collectVerifyTargets(
   manifest: Manifest,
   claims: Claim[],
-  glossary: Glossary
+  glossary: Glossary,
 ): Array<{ path: string; claims: string[] }> {
   const pathToClaims = new Map<string, Set<string>>();
 
-  for (const path of [...Object.keys(manifest.files), ...Object.keys(manifest.notes), ...Object.keys(manifest.evidence)]) {
+  for (const path of [
+    ...Object.keys(manifest.files),
+    ...Object.keys(manifest.notes),
+    ...Object.keys(manifest.evidence),
+  ]) {
     pathToClaims.set(normalizeRelPath(path), new Set(manifest.evidence[path]?.claimIds ?? []));
   }
 
@@ -134,5 +138,5 @@ function collectVerifyTargets(
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && "code" in error;
+  return error instanceof Error && 'code' in error;
 }

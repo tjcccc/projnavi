@@ -1,54 +1,43 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
-import ignore from "ignore";
-import { orderedBatches } from "./batches.js";
-import { loadClaims } from "./claims.js";
-import { loadGlossary } from "./glossary.js";
-import { createFileEntry, createFileHasher, PROJNAVI_VERSION } from "./manifest.js";
-import { loadNoteDocs } from "./notes.js";
-import { isInsideProjnavi, normalizeRelPath, relPath, resolveInRoot } from "./paths.js";
-import type { Claim, Glossary, Manifest, ManifestFileEntry, ManifestInventory } from "./schemas.js";
-import { isTestPath } from "./search.js";
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import ignore from 'ignore';
+import { orderedBatches } from './batches.js';
+import { loadClaims } from './claims.js';
+import { loadGlossary } from './glossary.js';
+import { createFileEntry, createFileHasher, PROJNAVI_VERSION } from './manifest.js';
+import { loadNoteDocs } from './notes.js';
+import { isInsideProjnavi, normalizeRelPath, relPath, resolveInRoot } from './paths.js';
+import type { Claim, Glossary, Manifest, ManifestFileEntry, ManifestInventory } from './schemas.js';
+import { isTestPath } from './search.js';
 
-const HARD_IGNORE_DIRS = new Set([".git", "node_modules", "dist", "build", "coverage", ".next", ".turbo", ".projnavi"]);
+const HARD_IGNORE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo', '.projnavi']);
 const MAX_RELEVANT_FILE_SIZE = 1024 * 1024;
 
 const COMMON_FILENAMES = new Set([
-  "package.json",
-  "README.md",
-  "readme.md",
-  "tsconfig.json",
-  "jsconfig.json",
-  "vite.config.ts",
-  "vite.config.js",
-  "vite.config.mjs",
-  "next.config.ts",
-  "next.config.js",
-  "vitest.config.ts",
-  "vitest.config.js",
-  "jest.config.ts",
-  "jest.config.js",
-  "playwright.config.ts",
-  "playwright.config.js",
-  "eslint.config.mjs",
-  "eslint.config.js",
-  "biome.json",
-  "turbo.json",
-  "pnpm-workspace.yaml"
+  'package.json',
+  'README.md',
+  'readme.md',
+  'tsconfig.json',
+  'jsconfig.json',
+  'vite.config.ts',
+  'vite.config.js',
+  'vite.config.mjs',
+  'next.config.ts',
+  'next.config.js',
+  'vitest.config.ts',
+  'vitest.config.js',
+  'jest.config.ts',
+  'jest.config.js',
+  'playwright.config.ts',
+  'playwright.config.js',
+  'eslint.config.mjs',
+  'eslint.config.js',
+  'biome.json',
+  'turbo.json',
+  'pnpm-workspace.yaml',
 ]);
 
-const SOURCE_EXTENSIONS = new Set([
-  ".ts",
-  ".tsx",
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".json",
-  ".md",
-  ".yml",
-  ".yaml"
-]);
+const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json', '.md', '.yml', '.yaml']);
 
 export interface OnboardResult {
   manifest: Manifest;
@@ -58,18 +47,18 @@ export interface OnboardResult {
 interface ScannedFile {
   size: number;
   path: string;
-  category: ManifestFileEntry["category"];
+  category: ManifestFileEntry['category'];
 }
 
 export async function scanForManifest(root: string): Promise<OnboardResult> {
   const warnings: string[] = [];
   const files = await scanRepoFiles(root);
-  const fileEntries: Manifest["files"] = {};
+  const fileEntries: Manifest['files'] = {};
 
   const hash = createFileHasher();
   const hashes = orderedBatches(files, (file, slot) => hash(resolveInRoot(root, file.path), slot));
   for await (const [file, result] of hashes) {
-    if (result.status === "fulfilled") {
+    if (result.status === 'fulfilled') {
       fileEntries[file.path] = { hash: result.value, size: file.size, category: file.category };
     } else {
       const error: unknown = result.reason;
@@ -78,10 +67,10 @@ export async function scanForManifest(root: string): Promise<OnboardResult> {
   }
 
   const notes = await loadNoteDocs(root);
-  const noteEntries: Manifest["notes"] = {};
+  const noteEntries: Manifest['notes'] = {};
   for (const note of notes) {
     try {
-      noteEntries[note.path] = await createFileEntry(root, note.path, "note");
+      noteEntries[note.path] = await createFileEntry(root, note.path, 'note');
     } catch (error) {
       warnings.push(`Skipped note ${note.path}: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -100,24 +89,24 @@ export async function scanForManifest(root: string): Promise<OnboardResult> {
       version: 1,
       projnaviVersion: PROJNAVI_VERSION,
       generatedAt: new Date().toISOString(),
-      root: ".",
+      root: '.',
       files: fileEntries,
       notes: noteEntries,
       evidence,
-      inventory
+      inventory,
     },
-    warnings
+    warnings,
   };
 }
 
 async function scanRepoFiles(root: string): Promise<ScannedFile[]> {
   const ignoreMatcher = ignore();
-  const gitignorePath = path.join(root, ".gitignore");
+  const gitignorePath = path.join(root, '.gitignore');
 
   try {
-    ignoreMatcher.add(await fs.readFile(gitignorePath, "utf8"));
+    ignoreMatcher.add(await fs.readFile(gitignorePath, 'utf8'));
   } catch (error) {
-    if (!isNodeError(error) || error.code !== "ENOENT") {
+    if (!isNodeError(error) || error.code !== 'ENOENT') {
       throw error;
     }
   }
@@ -127,14 +116,19 @@ async function scanRepoFiles(root: string): Promise<ScannedFile[]> {
   return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-async function walk(root: string, currentDir: string, ignoreMatcher: ReturnType<typeof ignore>, files: ScannedFile[]): Promise<void> {
+async function walk(
+  root: string,
+  currentDir: string,
+  ignoreMatcher: ReturnType<typeof ignore>,
+  files: ScannedFile[],
+): Promise<void> {
   const entries = await fs.readdir(currentDir, { withFileTypes: true });
 
   entries.sort((a, b) => a.name.localeCompare(b.name));
   const candidates = orderedBatches(entries, async (entry) => {
     const absolutePath = path.join(currentDir, entry.name);
     const relativePath = relPath(root, absolutePath);
-    if (relativePath.split("/").some((part) => HARD_IGNORE_DIRS.has(part)) || ignoreMatcher.ignores(relativePath)) {
+    if (relativePath.split('/').some((part) => HARD_IGNORE_DIRS.has(part)) || ignoreMatcher.ignores(relativePath)) {
       return null;
     }
     if (entry.isDirectory()) {
@@ -150,10 +144,10 @@ async function walk(root: string, currentDir: string, ignoreMatcher: ReturnType<
   });
 
   for await (const [, result] of candidates) {
-    if (result.status === "rejected") {
+    if (result.status === 'rejected') {
       throw result.reason;
     }
-    if (typeof result.value === "string") {
+    if (typeof result.value === 'string') {
       await walk(root, result.value, ignoreMatcher, files);
     } else if (result.value) {
       files.push(result.value);
@@ -161,27 +155,27 @@ async function walk(root: string, currentDir: string, ignoreMatcher: ReturnType<
   }
 }
 
-function classifyRelevantFile(relativePath: string): ManifestFileEntry["category"] | null {
+function classifyRelevantFile(relativePath: string): ManifestFileEntry['category'] | null {
   const baseName = path.basename(relativePath);
   const extension = path.extname(relativePath);
   if (isTestPath(relativePath)) {
-    return "test";
+    return 'test';
   }
 
-  if (COMMON_FILENAMES.has(baseName) || baseName.startsWith(".eslintrc")) {
-    if (baseName.toLowerCase().includes("readme")) {
-      return "docs";
+  if (COMMON_FILENAMES.has(baseName) || baseName.startsWith('.eslintrc')) {
+    if (baseName.toLowerCase().includes('readme')) {
+      return 'docs';
     }
 
-    return "config";
+    return 'config';
   }
 
-  if (extension === ".md") {
-    return "docs";
+  if (extension === '.md') {
+    return 'docs';
   }
 
   if (SOURCE_EXTENSIONS.has(extension)) {
-    return "source";
+    return 'source';
   }
 
   return null;
@@ -191,9 +185,9 @@ async function buildEvidenceEntries(
   root: string,
   claims: Claim[],
   glossary: Glossary,
-  files: Manifest["files"],
-  warnings: string[]
-): Promise<Manifest["evidence"]> {
+  files: Manifest['files'],
+  warnings: string[],
+): Promise<Manifest['evidence']> {
   const pathToClaimIds = new Map<string, Set<string>>();
 
   for (const claim of claims) {
@@ -221,16 +215,16 @@ async function buildEvidenceEntries(
     }
   }
 
-  const evidence: Manifest["evidence"] = {};
+  const evidence: Manifest['evidence'] = {};
   for (const [relativePath, claimIds] of [...pathToClaimIds.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     try {
-      const category = files[relativePath]?.category ?? (isTestPath(relativePath) ? "test" : "evidence");
+      const category = files[relativePath]?.category ?? (isTestPath(relativePath) ? 'test' : 'evidence');
       evidence[relativePath] = {
-        ...(files[relativePath] ?? await createFileEntry(root, relativePath, category)),
-        claimIds: [...claimIds].sort()
+        ...(files[relativePath] ?? (await createFileEntry(root, relativePath, category))),
+        claimIds: [...claimIds].sort(),
       };
     } catch (error) {
-      if (isNodeError(error) && error.code === "ENOENT") {
+      if (isNodeError(error) && error.code === 'ENOENT') {
         warnings.push(`Evidence path missing during onboard: ${relativePath}`);
         continue;
       }
@@ -245,54 +239,54 @@ async function buildEvidenceEntries(
 async function buildInventory(root: string, files: ScannedFile[]): Promise<ManifestInventory> {
   const fileCounts: Record<string, number> = {};
   const topLevelDirectories = new Set<string>();
-  const tests = files.filter((file) => file.category === "test").map((file) => file.path);
+  const tests = files.filter((file) => file.category === 'test').map((file) => file.path);
 
   for (const file of files) {
     fileCounts[file.category] = (fileCounts[file.category] ?? 0) + 1;
-    const topLevel = file.path.split("/")[0];
-    if (topLevel && file.path.includes("/")) {
+    const topLevel = file.path.split('/')[0];
+    if (topLevel && file.path.includes('/')) {
       topLevelDirectories.add(topLevel);
     }
   }
 
   const packageInfo = await readPackageInfo(root);
   const summaryParts = [
-    packageInfo.packageName ? `Detected Node package ${packageInfo.packageName}.` : "No package name detected.",
-    files.length > 0 ? `Indexed ${files.length} relevant files.` : "No relevant files indexed.",
-    tests.length > 0 ? `Detected ${tests.length} test files.` : "No test files detected."
+    packageInfo.packageName ? `Detected Node package ${packageInfo.packageName}.` : 'No package name detected.',
+    files.length > 0 ? `Indexed ${files.length} relevant files.` : 'No relevant files indexed.',
+    tests.length > 0 ? `Detected ${tests.length} test files.` : 'No test files detected.',
   ];
 
   return {
-    summary: summaryParts.join(" "),
+    summary: summaryParts.join(' '),
     ...(packageInfo.packageName ? { packageName: packageInfo.packageName } : {}),
     ...(packageInfo.packageScripts.length > 0 ? { packageScripts: packageInfo.packageScripts } : {}),
     topLevelDirectories: [...topLevelDirectories].sort(),
     fileCounts,
-    tests
+    tests,
   };
 }
 
 async function readPackageInfo(root: string): Promise<{ packageName?: string; packageScripts: string[] }> {
   try {
-    const parsed = JSON.parse(await fs.readFile(resolveInRoot(root, "package.json"), "utf8")) as unknown;
+    const parsed = JSON.parse(await fs.readFile(resolveInRoot(root, 'package.json'), 'utf8')) as unknown;
     if (!isRecord(parsed)) {
       return { packageScripts: [] };
     }
 
-    const packageName = typeof parsed.name === "string" ? parsed.name : undefined;
+    const packageName = typeof parsed.name === 'string' ? parsed.name : undefined;
     const scriptsRecord = isRecord(parsed.scripts) ? parsed.scripts : null;
     const scripts = scriptsRecord
       ? Object.keys(scriptsRecord)
-          .filter((script) => typeof scriptsRecord[script] === "string")
+          .filter((script) => typeof scriptsRecord[script] === 'string')
           .sort()
       : [];
 
     return {
       ...(packageName ? { packageName } : {}),
-      packageScripts: scripts
+      packageScripts: scripts,
     };
   } catch (error) {
-    if (isNodeError(error) && error.code === "ENOENT") {
+    if (isNodeError(error) && error.code === 'ENOENT') {
       return { packageScripts: [] };
     }
 
@@ -301,9 +295,9 @@ async function readPackageInfo(root: string): Promise<{ packageName?: string; pa
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && "code" in error;
+  return error instanceof Error && 'code' in error;
 }
