@@ -1,0 +1,22 @@
+{
+  "config": {
+    "extends": "./.markdownlint.json"
+  },
+  "customRules": [
+    "./scripts/lint/cjk-punctuation.cjs"
+  ],
+  "ignores": [
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".projnavi/**",
+    "test/fixtures/**",
+    "scripts/lint/**",
+    ".claude/**",
+    ".codex/**",
+    ".agents/**",
+    ".opencode/**",
+    ".pi/**",
+    ".cursor/**"
+  ]
+}

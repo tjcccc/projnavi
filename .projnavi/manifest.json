@@ -1,22 +1,37 @@
 {
   "version": 1,
   "projnaviVersion": "0.5.0",
-  "generatedAt": "2026-06-13T04:03:30.816Z",
+  "generatedAt": "2026-12-28T12:27:42.031Z",
   "root": ".",
   "files": {
+    ".markdownlint.json": {
+      "hash": "5d0fbdc68711f3ae593a0340dee54b46d85274434403d9d6a57b7c363d4048bd",
+      "size": 58,
+      "category": "source"
+    },
     "AGENTS.md": {
-      "hash": "503848da72059968df10cbf3425282deaa7c3678d23b1f1510bf199746662fbb",
-      "size": 2043,
+      "hash": "5cb4e5db7ae0c7133cba734b65f125a5a0ee7a24946ef7403190c5c9d5d3f0bd",
+      "size": 3557,
       "category": "docs"
+    },
+    "biome.json": {
+      "hash": "9a0025ea52ba9a9f77e7a0d40e7717508b97c544052923e6c70ca26463295367",
+      "size": 868,
+      "category": "config"
     },
     "CHANGELOG.md": {
       "hash": "6e6ac9dce9e3eca8e2c7318ca055755590cab399e014e013c45820cdeb03a456",
       "size": 3237,
       "category": "docs"
     },
+    "CLAUDE.md": {
+      "hash": "e44fefe87aec88f3d43eae1c0effe5ee45b077c1d720bac025d5a64dad734662",
+      "size": 3174,
+      "category": "docs"
+    },
     "DEVLOG.md": {
-      "hash": "af01c5a30fb7624b0947e5153ab66dad87e1a9adef21e6edb1ecb7c3accd1d44",
-      "size": 4048,
+      "hash": "0deb032b54fec598627b719d4004949e910cf89b659866e570193afdc277b8f8",
+      "size": 4635,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -45,28 +60,33 @@
       "category": "docs"
     },
     "eslint.config.mjs": {
-      "hash": "cae7eb3c3455f3000e99336ec397369472356fafacf939ca7134a2b5db5b840f",
-      "size": 667,
+      "hash": "224c467b5e216ea91c6258dcea595179448b8d99e82551d6fa2b4dedeefa3c9b",
+      "size": 923,
       "category": "config"
     },
     "package.json": {
-      "hash": "55e5013136396a71ce87f056207be3d32f8cbb720a5247443cf3f3dd16b3fbfa",
-      "size": 1311,
+      "hash": "93ea39348a5895a0b3864cc244d53c719224763a949e2497284cbc3e52c8551a",
+      "size": 1675,
       "category": "config"
     },
     "pnpm-lock.yaml": {
-      "hash": "ce17f40e5c62ea18357554b651282978f2d2860fa0bfa40732adab7701229a55",
-      "size": 50217,
+      "hash": "69283d3a42c97c4460df8c08d69969274d5d7830c8b4d2c1188ee9f41c9fa6b2",
+      "size": 77801,
       "category": "source"
     },
     "README.md": {
-      "hash": "be92aea20427c686e1476496f913871bcfda451692428ba3a5316dd0577f72d6",
-      "size": 8334,
+      "hash": "df23c29b0390ed8eef31212effc79fce94605a857274cc4f9e0e5e3c1ccf2cd6",
+      "size": 8712,
       "category": "docs"
     },
     "scripts/compare-guide.mjs": {
       "hash": "b72e5dc36d05128e6da23ccfa45c67f5a6fbdeddb4df656fa4f3de453614e828",
       "size": 5375,
+      "category": "source"
+    },
+    "scripts/lint/cjk-punctuation.cjs": {
+      "hash": "1286d236b6ca5eed1d595875f703e65a5f8be78a7df31d011e438623b60396f6",
+      "size": 6228,
       "category": "source"
     },
     "src/cli.ts": {
@@ -237,13 +257,13 @@
   },
   "notes": {
     ".projnavi/project.md": {
-      "hash": "cbf088c9e8be4122a3533fec4487e387e411fee204f543c948d80b620009faab",
-      "size": 3000,
+      "hash": "975264334ec822f5b9d3352a9fec783697aa7f6c84cf5285369d07ef147f2826",
+      "size": 3004,
       "category": "note"
     },
     ".projnavi/modules/agent-integration.md": {
-      "hash": "901f5502bf678d5d135932b22b17424022497ab4e8a105ead3b4e9cdf1562b49",
-      "size": 1523,
+      "hash": "e45897172412763a7921f04056c7e9d53cd4cc368a8b09edf5ee0f5416aad1d3",
+      "size": 1603,
       "category": "note"
     },
     ".projnavi/modules/cli.md": {
@@ -289,8 +309,8 @@
   },
   "evidence": {
     "AGENTS.md": {
-      "hash": "503848da72059968df10cbf3425282deaa7c3678d23b1f1510bf199746662fbb",
-      "size": 2043,
+      "hash": "5cb4e5db7ae0c7133cba734b65f125a5a0ee7a24946ef7403190c5c9d5d3f0bd",
+      "size": 3557,
       "category": "docs",
       "claimIds": [
         "claim-agent-codex-integration-001"
@@ -521,12 +541,16 @@
     }
   },
   "inventory": {
-    "summary": "Detected Node package projnavi. Indexed 46 relevant files. Detected 8 test files.",
+    "summary": "Detected Node package projnavi. Indexed 50 relevant files. Detected 8 test files.",
     "packageName": "projnavi",
     "packageScripts": [
       "benchmark:guide",
       "build",
+      "format",
+      "format:docs",
       "lint",
+      "lint:docs",
+      "lint:style",
       "test",
       "typecheck"
     ],
@@ -537,9 +561,9 @@
       "test"
     ],
     "fileCounts": {
-      "docs": 11,
-      "config": 4,
-      "source": 23,
+      "source": 25,
+      "docs": 12,
+      "config": 5,
       "test": 8
     },
     "tests": [

@@ -61,7 +61,7 @@ or ask Claude Code:
 
 ## What It Is Not
 
-`projnavi` is not a code intelligence platform, vector database, MCP server, or AI codebase brain. The MVP is deterministic and local. It does not call external LLMs, embedding APIs, vector databases, or network services.
+`projnavi` is not a code intelligence platform, vector database, MCP server, or AI codebase brain. The CLI is deterministic and local. It does not call external LLMs, embedding APIs, vector databases, or network services.
 
 Its output is navigation advice, not ground truth. Coding agents must verify source files before editing.
 
@@ -71,7 +71,7 @@ Its output is navigation advice, not ground truth. Coding agents must verify sou
 - Save tokens by avoiding broad, repeated repo scans.
 - Improve correctness by attaching claims to evidence and warning when that evidence is stale.
 
-## MVP Workflow
+## Workflow
 
 1. A human runs `projnavi init --agent codex` to create `.projnavi`, install the global Codex skill, and add repo `AGENTS.md` policy guidance.
 2. Or the human chooses another integration, such as `--agent claude`, `--agent cursor`, `--agent opencode`, `--agent-doc <path>`, or `--skills-dir <skills-folder>`.
@@ -185,9 +185,14 @@ Claude Code users can invoke the generated project skill directly:
 
 ```bash
 pnpm install
-pnpm build
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm build
+node dist/cli.js verify
 pnpm benchmark:guide
 ```
+
+Run `pnpm lint` for ESLint and Markdown checks, including CJK punctuation and spacing. Use `pnpm lint:docs` for Markdown alone. Run `pnpm lint:style` separately to check TypeScript and JavaScript formatting and import order against the Biome baseline.
+
+`pnpm format` and `pnpm format:docs` rewrite files. Review their diffs separately from feature changes.

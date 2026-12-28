@@ -21,7 +21,7 @@ Primary goals:
 
 ## Product Constraints
 
-- No external AI calls, embeddings, vector search, database, network service, MCP server, or Codex Skill in the MVP.
+- No external AI calls, embeddings, vector search, database, network service or MCP server. Installed skills are optional.
 - Keep dependencies boring and small.
 - Prefer human-readable `.projnavi` data that can be committed.
 - `guide` output is navigation advice, not ground truth.
@@ -29,7 +29,7 @@ Primary goals:
 - `guide` is most valuable for high-entropy tasks: cross-layer changes, frontend/display work, architecture-sensitive edits, provider integrations, scattered ownership, project-specific concepts, or unclear names.
 - Obvious single-slice backend/API tasks may be just as efficient with normal `rg`; projnavi may improve relevance without reducing output size.
 
-## v0.4.0 Surface
+## CLI behavior
 
 - `projnavi --version` and `projnavi -v` print the package version.
 - `projnavi guide "<task>" --max-items <n>` caps only the `Read first` list.

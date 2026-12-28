@@ -3,9 +3,23 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   js.configs.recommended,
+  { rules: { curly: ["error", "all"] } },
   ...tseslint.configs.recommended,
   {
-    ignores: ["dist/**", "node_modules/**", "coverage/**"]
+    ignores: [
+      "node_modules/**",
+      "dist/**",
+      "coverage/**",
+      ".projnavi/**",
+      "test/fixtures/**",
+      "scripts/lint/**",
+      ".claude/**",
+      ".codex/**",
+      ".agents/**",
+      ".opencode/**",
+      ".pi/**",
+      ".cursor/**"
+    ]
   },
   {
     files: ["src/**/*.ts", "test/**/*.ts"],

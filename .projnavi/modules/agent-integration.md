@@ -11,7 +11,7 @@ Supported shortcuts:
 
 - `projnavi integrate --agent codex` installs or updates the global Codex skill in `$CODEX_HOME/skills` when set, otherwise `~/.codex/skills`, then updates repo `AGENTS.md` policy guidance.
 - `projnavi integrate --agent codex --repo-doc` updates only the repo `AGENTS.md` policy block.
-- `projnavi integrate --agent claude` writes `.claude/skills/projnavi/SKILL.md`.
+- `projnavi integrate --agent claude` writes `.claude/skills/projnavi/SKILL.md` and updates the managed policy in `CLAUDE.md`. Add `--repo-doc` for policy only.
 - `projnavi integrate --agent cursor` writes `.cursor/rules/projnavi.mdc` policy guidance.
 - `projnavi integrate --agent opencode` writes generic `AGENTS.md` policy guidance and `.opencode/skills/projnavi/SKILL.md`.
 - `projnavi integrate --agent-doc <path>` writes managed policy guidance to a custom agent instruction file.

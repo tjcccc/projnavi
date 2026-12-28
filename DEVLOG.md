@@ -1,5 +1,14 @@
 # DEVLOG
 
+## 2026-12-28 — Development guidance refresh
+
+- Aligned Codex and Claude Code project policies with optional agent integrations. Kept navigation local and required relevance and output-size comparisons for guide changes.
+- Updated the integration notes and development checks. Verified navigation freshness with the installed v0.5.0 CLI. No runtime changes.
+
+## 2026-12-28 — On-demand lint checks
+
+- Added ESLint braces, Markdown checks and a separate Biome style check. The initial scan found 27 formatting differences and 10 import-order issues. Bulk conversion remains deferred.
+
 ## 2026-06-13
 
 - Prepared v0.5.0. Closed the Codex/Claude integration asymmetry: `projnavi init --agent claude` now writes a managed proactive policy block to repo `CLAUDE.md` (created if absent), alongside the existing project skill.

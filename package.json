@@ -35,17 +35,24 @@
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . && pnpm lint:docs",
     "test": "vitest run",
-    "benchmark:guide": "node scripts/compare-guide.mjs"
+    "benchmark:guide": "node scripts/compare-guide.mjs",
+    "lint:docs": "markdownlint-cli2 \"**/*.md\" && autocorrect --lint *.md docs",
+    "lint:style": "biome check .",
+    "format": "biome check --write .",
+    "format:docs": "markdownlint-cli2 --fix \"**/*.md\" && autocorrect --fix *.md docs"
   },
   "dependencies": {
     "ignore": "7.0.5"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.15",
     "@eslint/js": "10.0.1",
     "@types/node": "25.9.1",
+    "autocorrect-node": "2.14.0",
     "eslint": "10.4.0",
+    "markdownlint-cli2": "0.23.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.59.4",
     "vitest": "4.1.7"
