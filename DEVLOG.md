@@ -1,18 +1,23 @@
 # DEVLOG
 
+## 2026-12-28 — v0.6.0 TypeScript checkpoint
+
+- Kept the optimized TypeScript CLI as the primary implementation with full content verification. Rust and Blood remain separate experiments targeting v0.5.1.
+- Moved research reports to jack-docs and kept the [CLI contract](docs/performance/contract.md) and [benchmark instructions](docs/performance/README.md) here.
+
 ## 2026-12-28 — Concluded the language comparison
 
-- Compared four immutable checkpoints across 45 timed cases, 68 shared scenarios and 42 additional checks. The [final report](docs/performance/comparison/README.md) recommends keeping optimized TypeScript. No production implementation changed.
+- Compared four immutable checkpoints across 45 timed cases, 68 shared scenarios and 42 additional checks. The evaluation recommended keeping optimized TypeScript. Reports are in jack-docs under `projects/projnavi/reports/`. No production implementation changed.
 
 ## 2026-12-28 — Finalized the shared CLI baseline
 
-- Kept the 64-slot limit. A longer small-tree trial did not reproduce the P95 regression. Reducing concurrency cost more time without saving CPU. See the [verification follow-up](docs/performance/report.md#verification-follow-up).
+- Kept the 64-slot limit. A longer small-tree trial did not reproduce the P95 regression. Reducing concurrency cost more time without saving CPU.
 - Expanded the differential suite to 31 synthetic cases per size and checked source integrity and manifest interoperability. The final comparison covered 74 cases across two full synthetic suites, six large-tree cases and six marifold cases.
 - All 33 TypeScript tests passed. Biome passed on the seven baseline TypeScript files. The 27 remaining findings predate this work and affect other files.
 
 ## 2026-12-28 — v0.5.1 checkpoint for the TypeScript performance baseline
 
-- Preserved the original reference at `6370e27` and added an external CLI benchmark and compatibility checks. See [methodology](docs/performance/README.md) and [measurements](docs/performance/report.md).
+- Preserved the original reference at `6370e27` and added an external CLI benchmark and compatibility checks. See the [benchmark instructions](docs/performance/README.md).
 - Batched file reads in deterministic order, shared the guide manifest, reused scan metadata and loaded commands on demand. Full content verification remains mandatory. A serial retry handles descriptor exhaustion.
 - The 10,000-file guide median fell from 262 to 130 ms. Typecheck, build and 33 tests passed. Low descriptor limits were also tested on macOS. Repeat the comparison on other hosts before adopting thresholds.
 

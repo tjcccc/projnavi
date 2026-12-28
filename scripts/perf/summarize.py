@@ -39,7 +39,7 @@ def metrics(values):
 def timing(rows):
     parts = [
         "# Process measurements",
-        "The [report](README.md) describes fixture states and sampling. Each cell follows the column heading. RSS is the median of process peaks. Ratios use median elapsed time, with values above one favoring the denominator. With three or ten samples, P95 is the largest observation.",
+        "RSS is the median of process peaks. Ratios use median elapsed time, with values above one favoring the denominator. With three or ten samples, P95 is the largest observation.",
     ]
     data = [[metrics(row["samples"][key]) for key in KEYS] for row in rows]
     for i, title in enumerate(
@@ -113,7 +113,7 @@ def compatibility(probes):
     counts = [sum(status(row[k]) == "match" for row in probes) for k in KEYS[1:]]
     parts = [
         "# Independent checks",
-        "The original TypeScript checkpoint is the comparison target. A match means equal process output, status and normalized file contents. A difference can be as small as an error message. See the [findings](README.md) for impact and the [probe records](../../../scripts/perf/results/phase3/probes.jsonl) for details.",
+        "The original TypeScript checkpoint is the comparison target. A match means equal process output, status and normalized file contents. A difference can be as small as an error message. See the input file `probes.jsonl` for individual diagnostics.",
         table(
             ["Probe", *NAMES[1:]],
             [[row["case"], *(status(row[k]) for k in KEYS[1:])] for row in probes]
