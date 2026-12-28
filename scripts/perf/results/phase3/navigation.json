@@ -1,0 +1,81 @@
+{
+  "task": "Add compact guide output with --compact and --max-items support while keeping guide output high precision.",
+  "generatedAt": "2026-12-28T15:41:44.627Z",
+  "results": [
+    {
+      "protocol": "no-projnavi",
+      "wallMs": 25,
+      "commands": 10,
+      "bytes": 66293,
+      "lines": 1086,
+      "words": 7789,
+      "approxTokensByChars": 16574
+    },
+    {
+      "protocol": "with-projnavi",
+      "wallMs": 36,
+      "commands": 6,
+      "bytes": 24794,
+      "lines": 650,
+      "words": 2526,
+      "approxTokensByChars": 6199
+    }
+  ],
+  "comparison": {
+    "byteReductionPercent": 62.6,
+    "lineReductionPercent": 40.1,
+    "approxTokenReductionPercent": 62.6,
+    "commandReductionPercent": 40
+  },
+  "readFirst": [
+    {
+      "path": "src/core/guide-ranking.ts",
+      "reason": "supports claim-guide-ranking-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/commands/guide.ts",
+      "reason": "supports claim-guide-ranking-001",
+      "kind": "file"
+    },
+    {
+      "path": "test/guide.test.ts",
+      "reason": "supports claim-guide-ranking-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/cli.ts",
+      "reason": "supports claim-cli-dispatch-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/commands/init.ts",
+      "reason": "supports claim-cli-dispatch-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/commands/onboard.ts",
+      "reason": "supports claim-cli-dispatch-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/commands/notes.ts",
+      "reason": "supports claim-cli-dispatch-001",
+      "kind": "file"
+    },
+    {
+      "path": "src/commands/verify.ts",
+      "reason": "supports claim-cli-dispatch-001",
+      "kind": "file"
+    }
+  ],
+  "suggestedTests": [
+    "test/guide.test.ts",
+    "test/fixtures/fake-repo/.projnavi/claims.jsonl",
+    "test/fixtures/fake-repo/.projnavi/glossary.json",
+    "scripts/compare-guide.mjs",
+    "docs/benchmark-plan.md"
+  ],
+  "staleDataWarnings": [],
+  "warnings": []
+}

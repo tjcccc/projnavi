@@ -1,5 +1,9 @@
 # DEVLOG
 
+## 2026-12-28 — Concluded the language comparison
+
+- Compared four immutable checkpoints across 45 timed cases, 68 shared scenarios and 42 additional checks. The [final report](docs/performance/comparison/README.md) recommends keeping optimized TypeScript. No production implementation changed.
+
 ## 2026-12-28 — Finalized the shared CLI baseline
 
 - Kept the 64-slot limit. A longer small-tree trial did not reproduce the P95 regression. Reducing concurrency cost more time without saving CPU. See the [verification follow-up](docs/performance/report.md#verification-follow-up).

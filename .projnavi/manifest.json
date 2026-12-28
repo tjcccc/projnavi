@@ -1,7 +1,7 @@
 {
   "version": 1,
   "projnaviVersion": "0.5.1",
-  "generatedAt": "2026-12-28T12:54:04.928Z",
+  "generatedAt": "2026-12-28T15:44:56.501Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -30,8 +30,8 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "58271b4a95340e50d0c7c37e613bbc9e8549fc36bc18f2870159a0f5584a3629",
-      "size": 6022,
+      "hash": "fc59b05390668cd8ed15a92b6adbc34ac0f567dd1db47d5c91920c8eb0205f2c",
+      "size": 6320,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
@@ -59,14 +59,34 @@
       "size": 562,
       "category": "docs"
     },
+    "docs/performance/comparison/compatibility.md": {
+      "hash": "9f1ce9e547932d33390dd39f2a61d880bf61191b999f6b015be8fc84c40bdebd",
+      "size": 2042,
+      "category": "docs"
+    },
+    "docs/performance/comparison/measurements.md": {
+      "hash": "390452641cdcf1b426ae5f503378a525137d32e14210b2aad5c87ebf07555147",
+      "size": 13558,
+      "category": "docs"
+    },
+    "docs/performance/comparison/method.md": {
+      "hash": "34791fdc97aed4c2cbe61422a25cafa96f7a6605f82c0db38f49aa1cabc62b06",
+      "size": 7939,
+      "category": "docs"
+    },
+    "docs/performance/comparison/README.md": {
+      "hash": "5c2623f3c1d9d26dbc349463d338a1eed631f84d5f54c83cc08aed6c33efe97d",
+      "size": 20028,
+      "category": "docs"
+    },
     "docs/performance/contract.md": {
       "hash": "a19ffab29a0ae9f63af9d8b3bf4f38b3e8ee578c859efeacd73b585eb3a50fde",
       "size": 5039,
       "category": "docs"
     },
     "docs/performance/README.md": {
-      "hash": "2b9a04a582bb0583a75ffd7103d648a7e76f0fabaf6dc18b7e89a89567cadcba",
-      "size": 7649,
+      "hash": "fdc6d7c40cdde8a8b83c9f193045ca1891ea17f431a3c12a5fa4d249f76bccc9",
+      "size": 7786,
       "category": "docs"
     },
     "docs/performance/report.md": {
@@ -102,6 +122,11 @@
     "scripts/lint/cjk-punctuation.cjs": {
       "hash": "1286d236b6ca5eed1d595875f703e65a5f8be78a7df31d011e438623b60396f6",
       "size": 6228,
+      "category": "source"
+    },
+    "scripts/perf/results/phase3/navigation.json": {
+      "hash": "ed55958ad409fdd98ebc32ad89b86f41c86ff8a47ea6df13030957614bbc5975",
+      "size": 2003,
       "category": "source"
     },
     "src/cli.ts": {
@@ -561,7 +586,7 @@
     }
   },
   "inventory": {
-    "summary": "Detected Node package projnavi. Indexed 54 relevant files. Detected 8 test files.",
+    "summary": "Detected Node package projnavi. Indexed 59 relevant files. Detected 8 test files.",
     "packageName": "projnavi",
     "packageScripts": [
       "benchmark:guide",
@@ -581,8 +606,8 @@
       "test"
     ],
     "fileCounts": {
-      "source": 26,
-      "docs": 15,
+      "source": 27,
+      "docs": 19,
       "config": 5,
       "test": 8
     },

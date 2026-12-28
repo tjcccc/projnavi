@@ -1,5 +1,7 @@
 # Runtime benchmark
 
+See the [final four-way evaluation](comparison/README.md) for the production recommendation, independent checks and reproduction steps.
+
 See the [investigation](report.md) and [CLI comparison contract](contract.md). This measures a single CLI invocation. Use [the context benchmark](../benchmark-plan.md) for agent exploration cost.
 
 ## Reproduce

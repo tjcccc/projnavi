@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 630" role="img" aria-labelledby="title">
+<title id="title">Median guide latency in milliseconds with independent scales per group</title>
+<rect width="800" height="630" fill="#f8fafc"/>
+<g font-family="system-ui,sans-serif" fill="#16263f">
+<text x="25" y="37" font-size="23" font-weight="700">Time to a guide response</text>
+<text x="25" y="63" font-size="15">Median milliseconds · bars scaled separately within each repository</text>
+<rect x="25" y="82" width="14" height="14" fill="#657791"/>
+<text x="47" y="95" font-size="15">Original TS</text>
+<rect x="209" y="82" width="14" height="14" fill="#1450a3"/>
+<text x="231" y="95" font-size="15">Optimized TS</text>
+<rect x="393" y="82" width="14" height="14" fill="#993e21"/>
+<text x="415" y="95" font-size="15">Rust</text>
+<rect x="577" y="82" width="14" height="14" fill="#007367"/>
+<text x="599" y="95" font-size="15">Blood</text>
+<path d="M25 112H775" stroke="#dce3ec"/>
+<text x="25" y="155" font-size="17" font-weight="600">100</text>
+<text x="25" y="175" font-size="13">71 indexed</text>
+<rect x="165" y="120" width="500.00" height="14" fill="#657791"/>
+<text x="674.00" y="132" font-size="14">31.94</text>
+<rect x="165" y="141" width="469.70" height="14" fill="#1450a3"/>
+<text x="643.70" y="153" font-size="14">30.00</text>
+<rect x="165" y="162" width="85.77" height="14" fill="#993e21"/>
+<text x="259.77" y="174" font-size="14">5.48</text>
+<rect x="165" y="183" width="53.26" height="14" fill="#007367"/>
+<text x="227.26" y="195" font-size="14">3.40</text>
+<path d="M25 212H775" stroke="#dce3ec"/>
+<text x="25" y="255" font-size="17" font-weight="600">1,000</text>
+<text x="25" y="275" font-size="13">701 indexed</text>
+<rect x="165" y="220" width="500.00" height="14" fill="#657791"/>
+<text x="674.00" y="232" font-size="14">52.63</text>
+<rect x="165" y="241" width="385.63" height="14" fill="#1450a3"/>
+<text x="559.63" y="253" font-size="14">40.59</text>
+<rect x="165" y="262" width="82.20" height="14" fill="#993e21"/>
+<text x="256.20" y="274" font-size="14">8.65</text>
+<rect x="165" y="283" width="95.17" height="14" fill="#007367"/>
+<text x="269.17" y="295" font-size="14">10.02</text>
+<path d="M25 312H775" stroke="#dce3ec"/>
+<text x="25" y="355" font-size="17" font-weight="600">marifold</text>
+<text x="25" y="375" font-size="13">680 indexed</text>
+<rect x="165" y="320" width="500.00" height="14" fill="#657791"/>
+<text x="674.00" y="332" font-size="14">55.70</text>
+<rect x="165" y="341" width="383.75" height="14" fill="#1450a3"/>
+<text x="557.75" y="353" font-size="14">42.75</text>
+<rect x="165" y="362" width="88.55" height="14" fill="#993e21"/>
+<text x="262.55" y="374" font-size="14">9.86</text>
+<rect x="165" y="383" width="103.23" height="14" fill="#007367"/>
+<text x="277.23" y="395" font-size="14">11.50</text>
+<path d="M25 412H775" stroke="#dce3ec"/>
+<text x="25" y="455" font-size="17" font-weight="600">10,000</text>
+<text x="25" y="475" font-size="13">7,001 indexed</text>
+<rect x="165" y="420" width="500.00" height="14" fill="#657791"/>
+<text x="674.00" y="432" font-size="14">250.44</text>
+<rect x="165" y="441" width="258.85" height="14" fill="#1450a3"/>
+<text x="432.85" y="453" font-size="14">129.65</text>
+<rect x="165" y="462" width="108.93" height="14" fill="#993e21"/>
+<text x="282.93" y="474" font-size="14">54.56</text>
+<rect x="165" y="483" width="169.73" height="14" fill="#007367"/>
+<text x="343.73" y="495" font-size="14">85.01</text>
+<path d="M25 512H775" stroke="#dce3ec"/>
+<text x="25" y="555" font-size="17" font-weight="600">100,000</text>
+<text x="25" y="575" font-size="13">70,001 indexed</text>
+<rect x="165" y="520" width="500.00" height="14" fill="#657791"/>
+<text x="674.00" y="532" font-size="14">2,481.41</text>
+<rect x="165" y="541" width="208.12" height="14" fill="#1450a3"/>
+<text x="382.12" y="553" font-size="14">1,032.85</text>
+<rect x="165" y="562" width="110.08" height="14" fill="#993e21"/>
+<text x="284.08" y="574" font-size="14">546.31</text>
+<rect x="165" y="583" width="229.48" height="14" fill="#007367"/>
+<text x="403.48" y="595" font-size="14">1,138.87</text>
+</g></svg>
