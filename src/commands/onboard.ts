@@ -9,7 +9,9 @@ import { ok } from "./types.js";
 import { runInit } from "./init.js";
 
 export async function runOnboard(root: string): Promise<CommandResult> {
-  await runInit(root, { force: false });
+  // Seed examples only on first setup. An existing project may have deliberately removed them.
+  const existingManifest = await readManifest(root);
+  await runInit(root, { force: false, skipExamples: existingManifest !== null });
 
   const result = await scanForManifest(root);
 
@@ -35,7 +37,6 @@ export async function runOnboard(root: string): Promise<CommandResult> {
     }
   }
 
-  const existingManifest = await readManifest(root);
   const manifest = stabilizeManifest(existingManifest, result.manifest);
   const manifestChanged = await writeManifestIfChanged(root, manifest);
   lines.unshift(`${manifestChanged ? "updated" : "left"} .projnavi/manifest.json${manifestChanged ? "" : " unchanged"}`);

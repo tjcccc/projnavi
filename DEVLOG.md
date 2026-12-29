@@ -1,5 +1,20 @@
 # DEVLOG
 
+## 2026-12-29 — Prepare v0.7.0
+
+- Added `pnpm benchmark:quality` for first-pass recall, precision, wrong tests, determinism and estimated tokens per essential file. The five cases combine three repository tasks and two temporary fixture tasks.
+- Made repeated onboarding preserve removal of example notes when a manifest exists. Updated the package and manifest versions and documented upgrade steps.
+
+## 2026-12-29 — Polyglot source discovery
+
+- Expanded onboarding and test detection. Guide now scores local query matches during freshness checks and caps confidence when source support is weak. Refresh existing manifests with `projnavi onboard`.
+- Checked two application repositories, the five marifold cases and a Swift project without claims. Source fallback recovered missing files but increased latency and still missed a caller in Swift.
+
+## 2026-12-29 — Guide context and companion files
+
+- Grouped claim evidence, added `--detailed` and used indexed flow paths and symbol evidence in Read first.
+- Added a [five-query comparison](docs/benchmark-plan.md#guide-retrieval-comparison) measuring estimated tokens per essential file. The marifold results are development measurements on one checkout.
+
 ## 2026-12-28 — v0.6.0 TypeScript checkpoint
 
 - Kept the optimized TypeScript CLI as the primary implementation with full content verification. Rust and Blood remain separate experiments targeting v0.5.1.

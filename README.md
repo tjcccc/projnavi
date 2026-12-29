@@ -4,6 +4,8 @@
 
 Humans initialize it once. Agents use it repeatedly.
 
+**Upgrading to 0.7.0?** Run `projnavi onboard` and then `projnavi verify` in each existing project so the guide can search newly supported source files.
+
 For Codex users, the common setup is:
 
 ```bash
@@ -100,6 +102,7 @@ projnavi onboard
 projnavi guide "get users"
 projnavi guide "get users" --format json
 projnavi guide "get users" --max-items 5
+projnavi guide "get users" --detailed
 projnavi notes users
 projnavi verify
 ```
@@ -152,6 +155,14 @@ projnavi guide "<user task>"
 The result should be used as a starting map only. The agent must verify the referenced source files, tests, and evidence before editing.
 
 `projnavi guide` is most useful for high-entropy tasks: cross-layer changes, frontend or display behavior, project-specific concepts, architecture-sensitive edits, provider integrations, scattered ownership, or unclear naming. It is not meant to replace `rg` for obvious single-slice backend/API tasks. For simple tasks, normal search may be just as efficient; projnavi may still improve relevance, but may not reduce output size. For a tighter first pass, use `projnavi guide "<user task>" --max-items <n>` to cap only the `Read first` list.
+
+The default text brief groups evidence by claim and shows up to two claims and two relevant notes. Use `--detailed` for note match reasons and all evidence locations from up to six ranked claims. JSON keeps its existing structure and evidence limits. The default also skips empty warning sections and redundant concepts. Confidence reflects match strength. High confidence requires a claim, fresh guidance, agreement with a top source result and at least 75% coverage of the search terms. A high score cannot establish that every required file was found.
+
+Run `projnavi onboard` again after upgrading to include Python, SQL, HTML, stylesheets, Swift and other newly supported source types. The scanner skips ignored and oversized files and common Python caches. It warns when explicit evidence falls outside automatic discovery or both claims and glossary terms are absent.
+
+While checking freshness, `guide` looks for up to 32 distinct ASCII search terms in indexed source and test paths and content. It weights rare terms and matching filenames more heavily and groups related templates and tests. Only query matches are kept in memory. The manifest format is unchanged. When source matches disagree with the project notes, the guide can return low-confidence source suggestions. Check those files before relying on them. Comments, generated files and similar names can all produce false matches.
+
+Read first usually lists up to eight items. Named symbols can narrow the list. A cross-layer task with indexed companions can expand it to twelve. An explicit `--max-items` overrides the adaptive limit. During onboarding, give flow notes a descriptive title containing the feature and contract or schema name. Write required example, migration and fixture paths in backticks. Link regression tests in claims and name implementation symbols in evidence notes. A unique matching indexed test name is only a hint. Verify the relationship in source.
 
 When a user says:
 

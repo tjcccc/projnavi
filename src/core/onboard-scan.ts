@@ -10,7 +10,21 @@ import { isInsideProjnavi, normalizeRelPath, relPath, resolveInRoot } from './pa
 import type { Claim, Glossary, Manifest, ManifestFileEntry, ManifestInventory } from './schemas.js';
 import { isTestPath } from './search.js';
 
-const HARD_IGNORE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo', '.projnavi']);
+const HARD_IGNORE_DIRS = new Set([
+  '.git',
+  'node_modules',
+  'dist',
+  'build',
+  'coverage',
+  '.next',
+  '.turbo',
+  '.projnavi',
+  '.venv',
+  '__pycache__',
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
+]);
 const MAX_RELEVANT_FILE_SIZE = 1024 * 1024;
 
 const COMMON_FILENAMES = new Set([
@@ -37,7 +51,43 @@ const COMMON_FILENAMES = new Set([
   'pnpm-workspace.yaml',
 ]);
 
-const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json', '.md', '.yml', '.yaml']);
+const SOURCE_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.md',
+  '.yml',
+  '.yaml',
+  '.py',
+  '.pyi',
+  '.sql',
+  '.html',
+  '.css',
+  '.scss',
+  '.sass',
+  '.less',
+  '.vue',
+  '.svelte',
+  '.astro',
+  '.go',
+  '.rs',
+  '.swift',
+  '.java',
+  '.kt',
+  '.rb',
+  '.php',
+  '.cs',
+  '.c',
+  '.cpp',
+  '.h',
+  '.hpp',
+  '.dart',
+  '.sh',
+]);
 
 export interface OnboardResult {
   manifest: Manifest;
@@ -83,6 +133,17 @@ export async function scanForManifest(root: string): Promise<OnboardResult> {
 
   const evidence = await buildEvidenceEntries(root, claimsResult.value, glossaryResult.value, fileEntries, warnings);
   const inventory = await buildInventory(root, files);
+  const outside = Object.keys(evidence).filter((file) => !Object.hasOwn(fileEntries, file));
+  if (outside.length) {
+    warnings.push(
+      `${outside.length} evidence paths outside automatic discovery (ignored, oversized or unsupported files).`,
+    );
+  }
+  if (!claimsResult.value.length && !glossaryResult.value.terms.length) {
+    warnings.push(
+      'No claims or glossary terms. Add feature names and implementation, test and migration paths for guide.',
+    );
+  }
 
   return {
     manifest: {
@@ -157,7 +218,7 @@ async function walk(
 
 function classifyRelevantFile(relativePath: string): ManifestFileEntry['category'] | null {
   const baseName = path.basename(relativePath);
-  const extension = path.extname(relativePath);
+  const extension = path.extname(relativePath).toLowerCase();
   if (isTestPath(relativePath)) {
     return 'test';
   }

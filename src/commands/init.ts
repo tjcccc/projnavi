@@ -34,6 +34,7 @@ export interface InitOptions {
   agentDocs?: string[];
   skillsDirs?: string[];
   force: boolean;
+  skipExamples?: boolean;
 }
 
 interface TemplateFile {
@@ -55,6 +56,9 @@ export async function runInit(root: string, options: InitOptions): Promise<Comma
 
   const lines: string[] = [];
   for (const file of templateFiles) {
+    if (options.skipExamples && file.relativePath.endsWith("/example.md")) {
+      continue;
+    }
     const absolutePath = projnaviPath(root, ...file.relativePath.split("/"));
     const existed = await exists(absolutePath);
 

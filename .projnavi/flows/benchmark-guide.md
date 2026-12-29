@@ -2,6 +2,8 @@
 
 Use `docs/benchmark-plan.md` and `scripts/compare-guide.mjs` to compare dry-run investigation with and without projnavi.
 
+After building and verifying the manifest, use `pnpm benchmark:quality` for the automated regression check in `scripts/benchmark-quality.mjs`. It scores essential and allowed paths, suggested tests, deterministic output and estimated tokens per essential file.
+
 Default benchmark task:
 
 ```text

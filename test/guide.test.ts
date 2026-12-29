@@ -116,6 +116,37 @@ describe("guide command", () => {
     expect(readFirstPaths).not.toContain(".projnavi/modules/users-upload.md");
     expect(brief.relevantNotes.some((note) => note.path === ".projnavi/modules/users-upload.md")).toBe(true);
   });
+  it("groups evidence, drops weak matches and reserves indexed flow companions", async () => {
+    const root = await makeTempRepo();
+    const write = (file: string, text: string) => fs.writeFile(path.join(root, file), text);
+    await write("src/api/UserExamples.ts", "export {};");
+    await write("src/api/ApiContract.test.ts", "export {};");
+    await write("src/api/users.json", "[]");
+    await write(".projnavi/flows/users.md", [
+      "# UserEvent contract",
+      "Update `src/api/UserExamples.ts` and `src/api/users.json`. Ignore `missing.json`."
+    ].join("\n"));
+    const claim = {
+      id: "claim-event-001", type: "flow", claim: "UserEvent flows through the web renderer.",
+      topics: ["web", "renderer", "contract"], keywords: ["UserEvent"],
+      paths: ["src/api/users.ts", "src/api/users.test.ts"],
+      evidence: [{ path: "src/api/users.ts" }, { path: "src/api/users.test.ts" }],
+      confidence: 0.95, source: "manual", updatedAt: "2026-05-23T00:00:00.000Z"
+    };
+    const weak = { ...claim, id: "claim-lease-001", claim: "Lease renewal.", topics: ["web", "renderer"], keywords: ["lease"] };
+    await write(".projnavi/claims.jsonl", [claim, weak].map((item) => JSON.stringify(item)).join("\n"));
+    await runOnboard(root);
+    const task = "Change UserEvent contract web renderer and tests";
+    const result = await runGuide(root, task, { format: "text", strict: false, maxItems: 4 });
+    const output = result.stdout ?? "";
+    expect(readFirstLines(output).map((line) => line.split(" - ")[0])).toEqual([
+      "- src/api/users.ts", "- src/api/UserExamples.ts", "- src/api/users.json", "- src/api/ApiContract.test.ts"
+    ]);
+    expect(output.split(claim.claim)).toHaveLength(2);
+    expect(output).toContain("  src/api/users.ts\n  src/api/users.test.ts");
+    expect(output).not.toContain(weak.claim);
+    expect(output).not.toContain("missing.json");
+  });
 });
 
 function readFirstLines(output: string): string[] {

@@ -10,6 +10,10 @@ The task brief includes read-first items, relevant notes, concepts, tests, warni
 
 `--max-items <n>` caps only `Read first`. It should not remove relevant notes, concepts, suggested tests, warnings, stale warnings, evidence, or the disclaimer.
 
+Default text groups evidence by claim. Use `--detailed` for additional paths and match reasons. Confidence measures match strength. Named symbols can narrow the first pass. Cross-layer tasks can include up to twelve items when a matching flow names indexed companions. Test name matches are heuristic.
+
+`src/core/source-matches.ts` gathers query terms while freshness checks read each file. It ranks rare terms and filenames, then suggests related files or a low-confidence fallback. `src/core/guide-ranking.ts` combines those matches with documented paths and caps confidence when coverage or agreement is weak. See `test/source-matches.test.ts`.
+
 Known precision risks to track:
 
 - Cross-domain tasks can mention one area with strong claims and a second area with weaker or missing claims. The guide may find the first domain but miss persistence/model files in the second domain.

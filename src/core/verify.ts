@@ -28,6 +28,7 @@ export async function verifyAgainstManifest(
   manifest: Manifest | null,
   claims: Claim[],
   glossary: Glossary,
+  inspect?: (path: string) => ((chunk: Buffer) => void) | undefined,
 ): Promise<VerifyReport> {
   if (!manifest) {
     return {
@@ -51,7 +52,7 @@ export async function verifyAgainstManifest(
     if (!known) {
       return 'untracked';
     }
-    const hash = await hashFile(resolveInRoot(root, target.path), slot);
+    const hash = await hashFile(resolveInRoot(root, target.path), slot, inspect?.(target.path));
     return hash === known.hash ? 'fresh' : 'changed';
   });
 

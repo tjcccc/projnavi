@@ -10,6 +10,8 @@ Onboarding and freshness checks are coupled through `manifest.json`.
 
 The scanner and verifier use ordered batches in `src/core/batches.ts`. Each slot reuses its own hash buffer within a scan. Verification still reads full content. Guide shares a single manifest with verification. For runtime and compatibility measurements see `docs/performance/README.md` and `scripts/perf/run.py`.
 
+Source and test discovery covers Python, SQL, web templates, stylesheets and other common languages. Re-run onboarding after upgrading. During guide queries an optional synchronous callback inspects the bytes already being hashed. No source text is persisted.
+
 Relevant commands:
 
 - `src/commands/onboard.ts`

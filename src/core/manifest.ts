@@ -6,18 +6,22 @@ import type { Manifest, ManifestFileEntry } from './schemas.js';
 import { isPlainObject } from './schemas.js';
 import { createInitialManifest } from './templates.js';
 
-export const PROJNAVI_VERSION = '0.6.0';
+export const PROJNAVI_VERSION = '0.7.0';
 
 // Each batch slot hashes one file at a time. Reuse its buffer within this scan.
 export function createFileHasher() {
   const buffers: Buffer[] = [];
-  return (filePath: string, slot: number) => {
+  return (filePath: string, slot: number, inspect?: (chunk: Buffer) => void) => {
     const buffer = (buffers[slot] ??= Buffer.allocUnsafe(64 * 1024));
-    return hashFile(filePath, buffer);
+    return hashFile(filePath, buffer, inspect);
   };
 }
 
-export async function hashFile(filePath: string, buffer: Buffer = Buffer.allocUnsafe(64 * 1024)): Promise<string> {
+export async function hashFile(
+  filePath: string,
+  buffer: Buffer = Buffer.allocUnsafe(64 * 1024),
+  inspect?: (chunk: Buffer) => void,
+): Promise<string> {
   // Changed files and explicit evidence can exceed the scanner's size limit.
   const file = await fs.open(filePath, 'r');
   try {
@@ -27,7 +31,9 @@ export async function hashFile(filePath: string, buffer: Buffer = Buffer.allocUn
       if (bytesRead === 0) {
         return hash.digest('hex');
       }
-      hash.update(buffer.subarray(0, bytesRead));
+      const chunk = buffer.subarray(0, bytesRead);
+      hash.update(chunk);
+      inspect?.(chunk);
     }
   } finally {
     await file.close();

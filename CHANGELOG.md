@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 - Source discovery and compact navigation
+
+- Run `projnavi onboard` after upgrading to refresh the inventory. Discovery now covers Python, SQL, HTML, stylesheets, Swift and more languages. Repeated onboarding respects removed example notes in initialized projects.
+- Guide checks indexed source and test content during freshness verification. It can surface related templates, tests and migrations even without a matching claim. Source-only results have low confidence.
+- Default text groups evidence and skips empty warnings. Use `--detailed` for additional evidence and note match reasons. Read first can expand to twelve items for cross-layer dependencies. Use `--max-items` for a specific cap.
+- The JSON brief and manifest retain their existing structures. Ranking and confidence values can change. Source matching adds local processing time.
+
+## 0.6.0 - TypeScript performance
+
+- Optimized scanning and freshness verification with bounded batches and reusable buffers while retaining full content checks.
+
 ## 0.5.0 - Proactive Claude Code policy
 
 - `projnavi init --agent claude` now writes a managed proactive policy block to repo `CLAUDE.md` (creating it if absent), in addition to the project skill — closing the parity gap with the Codex `AGENTS.md` integration. Claude Code loads `CLAUDE.md` every turn, so this makes "run `projnavi guide` before broad work" proactive rather than only reactive on `/projnavi`.

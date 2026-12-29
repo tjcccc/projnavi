@@ -3,9 +3,23 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runOnboard } from '../src/commands/onboard.js';
 import { runVerify } from '../src/commands/verify.js';
-import { makeTempRepo } from './helpers.js';
+import { makeEmptyTempDir, makeTempRepo } from './helpers.js';
 
 describe('verify command', () => {
+  it('seeds examples once and respects their removal on subsequent onboarding', async () => {
+    const root = await makeEmptyTempDir();
+    await runOnboard(root);
+    for (const directory of ['flows', 'modules']) {
+      const folder = path.join(root, '.projnavi', directory);
+      await fs.unlink(path.join(folder, 'example.md'));
+      await fs.writeFile(path.join(folder, 'billing.md'), '# Billing');
+    }
+    await runOnboard(root);
+    for (const directory of ['flows', 'modules']) {
+      expect(await fs.readdir(path.join(root, '.projnavi', directory))).toEqual(['billing.md']);
+    }
+  });
+
   it('does not rewrite manifest when tracked content is unchanged', async () => {
     const root = await makeTempRepo();
 

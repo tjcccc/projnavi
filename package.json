@@ -1,6 +1,6 @@
 {
   "name": "projnavi",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Local navigation briefs for coding agents",
   "type": "module",
   "bin": {
@@ -37,6 +37,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "eslint . && pnpm lint:docs",
     "test": "vitest run",
+    "benchmark:quality": "node scripts/benchmark-quality.mjs",
     "benchmark:guide": "node scripts/compare-guide.mjs",
     "lint:docs": "markdownlint-cli2 \"**/*.md\" && autocorrect --lint *.md docs",
     "lint:style": "biome check .",

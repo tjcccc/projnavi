@@ -23,7 +23,7 @@ Usage:
   projnavi init [--force] [--agent codex|claude|cursor|opencode] [--repo-doc] [--agent-doc <path>] [--skills-dir <skills-folder>]
   projnavi integrate [--force] [--agent codex|claude|cursor|opencode] [--repo-doc] [--agent-doc <path>] [--skills-dir <skills-folder>]
   projnavi onboard
-  projnavi guide "<task>" [--format json] [--strict] [--max-items <n>]
+  projnavi guide "<task>" [--format json] [--strict] [--max-items <n>] [--detailed]
   projnavi notes <topic> [--strict]
   projnavi verify [--non-strict] [--strict]
 
@@ -76,6 +76,7 @@ async function dispatch(argv: string[], cwd: string): Promise<CommandResult> {
       case 'guide': {
         const maxItems = parseMaxItems(rest);
         return (await import('./commands/guide.js')).runGuide(cwd, readPositional(rest), {
+          detailed: rest.includes('--detailed'),
           format: readFlagValue(rest, '--format') === 'json' ? 'json' : 'text',
           strict: rest.includes('--strict'),
           ...(maxItems !== undefined ? { maxItems } : {}),

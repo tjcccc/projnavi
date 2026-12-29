@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "projnaviVersion": "0.6.0",
-  "generatedAt": "2026-12-28T15:57:13.182Z",
+  "projnaviVersion": "0.7.0",
+  "generatedAt": "2026-12-29T04:45:36.154Z",
   "root": ".",
   "files": {
     ".markdownlint.json": {
@@ -20,8 +20,8 @@
       "category": "config"
     },
     "CHANGELOG.md": {
-      "hash": "6e6ac9dce9e3eca8e2c7318ca055755590cab399e014e013c45820cdeb03a456",
-      "size": 3237,
+      "hash": "2341b8b345fa7566dc0ce68502c6dc799c5bd67519fc5539d8dd3518dc7d4bd2",
+      "size": 4258,
       "category": "docs"
     },
     "CLAUDE.md": {
@@ -30,13 +30,13 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "4b61975726a8c7433832ddf5c75099f7be15f0a613f31e0320522822baf4908f",
-      "size": 6589,
+      "hash": "39877b605653eba0419e1063e4970142324e3b40747afc29655024456be9fe4e",
+      "size": 7802,
       "category": "docs"
     },
     "docs/benchmark-plan.md": {
-      "hash": "212deae782b3eab02c72d4e208eff99fd8ef26ff09292eacacabb25bb6e8dc8f",
-      "size": 2876,
+      "hash": "0e2830df06d16d0e9865c06b8189bc84784053c91e47ef10ab7bd3dfcad4b0bd",
+      "size": 5843,
       "category": "docs"
     },
     "docs/claude-usage.md": {
@@ -75,8 +75,8 @@
       "category": "config"
     },
     "package.json": {
-      "hash": "cc7a73863e67a765c593fa4034cc987bbfff6be707a97543ac688c169229837f",
-      "size": 1675,
+      "hash": "89ced8e27e12d6c0b105c7a58e357f35cbd3c7ad3474cf5b78fda87986381f6f",
+      "size": 1738,
       "category": "config"
     },
     "pnpm-lock.yaml": {
@@ -85,9 +85,14 @@
       "category": "source"
     },
     "README.md": {
-      "hash": "0e37e1904ecaa7527ef39c3de1ce2fdd8dbb54b2a5e34ff595adb217c2aec5e4",
-      "size": 8957,
+      "hash": "46216e618babcecda15e7a3897148583289be94e81aa2858ec8a8023994efa8d",
+      "size": 11096,
       "category": "docs"
+    },
+    "scripts/benchmark-quality.mjs": {
+      "hash": "4671bbce326986d4b4233b1d367a8303fdbb15b59bd9625ee0a6f49acc19445b",
+      "size": 3913,
+      "category": "source"
     },
     "scripts/compare-guide.mjs": {
       "hash": "b72e5dc36d05128e6da23ccfa45c67f5a6fbdeddb4df656fa4f3de453614e828",
@@ -99,24 +104,74 @@
       "size": 6228,
       "category": "source"
     },
+    "scripts/perf/accept.py": {
+      "hash": "ce952a0b76fcccc18f7ceefc750bd072d70f116f62783783838e9eff0f8d62ae",
+      "size": 495,
+      "category": "source"
+    },
+    "scripts/perf/builds.py": {
+      "hash": "929acc485451afbaf4421238e17a8f522f6ecbbda3632151660b4fd7594215e4",
+      "size": 2704,
+      "category": "source"
+    },
+    "scripts/perf/compare.py": {
+      "hash": "1bbd05d99e931e5158edcfd96c18fff59d7ba744a2a0610fe1a7102a4fd616c4",
+      "size": 5609,
+      "category": "source"
+    },
+    "scripts/perf/fixtures.py": {
+      "hash": "db8657a788a2fed4a3805a71ee2e5480644ae0c2ae151cb82652b980dcdfc0c1",
+      "size": 4676,
+      "category": "source"
+    },
+    "scripts/perf/navigation.py": {
+      "hash": "5cbf6ea91fa7fc247568ab35858c819897c93747ea70b6d156a6bdb7bda62975",
+      "size": 1448,
+      "category": "source"
+    },
+    "scripts/perf/probes.py": {
+      "hash": "8a459479e8bd7d5bea3c43b5e975a8c1d68a46e763aa649766cc6626b38e2aa6",
+      "size": 11826,
+      "category": "source"
+    },
+    "scripts/perf/reference.py": {
+      "hash": "39840eea7bffd788c4a007d2c22bf7714641a262e3c1abd1a2ebc130cd12e705",
+      "size": 3477,
+      "category": "source"
+    },
+    "scripts/perf/report.py": {
+      "hash": "dc50309a654380f70e59773c289362b827addd093f21fa0260f094f4eb09cce9",
+      "size": 1213,
+      "category": "source"
+    },
     "scripts/perf/results/phase3/navigation.json": {
       "hash": "ed55958ad409fdd98ebc32ad89b86f41c86ff8a47ea6df13030957614bbc5975",
       "size": 2003,
       "category": "source"
     },
+    "scripts/perf/run.py": {
+      "hash": "3099400faa5eb70c9b6e515d6fc1d37c47748f10bd11f1a560995adec0e4fac5",
+      "size": 10502,
+      "category": "source"
+    },
+    "scripts/perf/summarize.py": {
+      "hash": "9b3130be9fd3fcecc595a5badf6ccbbde15b9eefb7c283f235854155ac4ebbbb",
+      "size": 5041,
+      "category": "source"
+    },
     "src/cli.ts": {
-      "hash": "f8e9a646d0a1544c99e58145a82aefb2c78ce21ab9e2ab5a4fcd4f6eeabaf730",
-      "size": 6609,
+      "hash": "747fe0e4ae61886fcc94e9d19bfaec2131cbbf9bc5905531d31d1e7b3e07b462",
+      "size": 6671,
       "category": "source"
     },
     "src/commands/guide.ts": {
-      "hash": "e6030c46bfce9f52968e9f58e51cb2ad58aa0ca363ef404a666b4490e5e1f1bb",
-      "size": 1625,
+      "hash": "13361a6a3b4027ecda1247dba71edbc8bfee2c573992b062fd650c18732d6c01",
+      "size": 1909,
       "category": "source"
     },
     "src/commands/init.ts": {
-      "hash": "4d50fb2ea34000b8898083765d87b93e93e0c18acab112462ee91436b0f25f41",
-      "size": 13431,
+      "hash": "796a01074d39753896529a3ae39d053ba8d8ac1a25984eaf8cf8421a3a9d4679",
+      "size": 13556,
       "category": "source"
     },
     "src/commands/notes.ts": {
@@ -125,8 +180,8 @@
       "category": "source"
     },
     "src/commands/onboard.ts": {
-      "hash": "20929dd37d04303be71ac676991d7e891d4831d7cbba19f32d3d34a62f3e20be",
-      "size": 2260,
+      "hash": "281509ae8fa606a0e4efe4ecc93307c91eba4988f9cb5a4de3e04abd8a75fb74",
+      "size": 2397,
       "category": "source"
     },
     "src/commands/types.ts": {
@@ -155,13 +210,13 @@
       "category": "source"
     },
     "src/core/guide-ranking.ts": {
-      "hash": "dde788c014e0d2b794e44235a64e470f2f8c561dff8343d7ebed96edad623939",
-      "size": 15388,
+      "hash": "a56be7479b6ba5c4a7df98729a463c282347a7a73c063f75824159efc278a4b9",
+      "size": 22984,
       "category": "source"
     },
     "src/core/manifest.ts": {
-      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
-      "size": 9641,
+      "hash": "52036d6bacb00ad51bab7a0a78bd1feb2a45eace244af9729fbb64e2470c5672",
+      "size": 9780,
       "category": "source"
     },
     "src/core/notes.ts": {
@@ -170,8 +225,8 @@
       "category": "source"
     },
     "src/core/onboard-scan.ts": {
-      "hash": "4a03948fd2bbd53a7ffef6f17ea64bb3a103831f9278068f4966cde6e61fbff1",
-      "size": 9657,
+      "hash": "a4b2befd60e2ad0ea6447d00fed66f31aec411b2780d07a8b2ab56802392b7b6",
+      "size": 10522,
       "category": "source"
     },
     "src/core/paths.ts": {
@@ -185,8 +240,13 @@
       "category": "source"
     },
     "src/core/search.ts": {
-      "hash": "767496b7611ab55372bcddacbc9e2c46997bd1c10a063e28501a196416962656",
-      "size": 1560,
+      "hash": "7ef35cefb7e555afa0260af1f49faccec605d556bb8c6427abe5afff231e7a3f",
+      "size": 1537,
+      "category": "source"
+    },
+    "src/core/source-matches.ts": {
+      "hash": "113f0c4bc986784f51bcbfaccde67b7f7dfddb55b8552f89f54eac1672f982ee",
+      "size": 4575,
       "category": "source"
     },
     "src/core/templates.ts": {
@@ -195,8 +255,8 @@
       "category": "source"
     },
     "src/core/verify.ts": {
-      "hash": "f8b47cd7616d1c476cab5ab9b377b274b473c594c407a938335201cbc6deaa24",
-      "size": 4293,
+      "hash": "abf1884dc8c55ec2a056b688436ea0b519b9db9375846b2a7748cda206e13424",
+      "size": 4386,
       "category": "source"
     },
     "test/claims.test.ts": {
@@ -217,12 +277,12 @@
     "test/fixtures/fake-repo/package.json": {
       "hash": "879a2d5524b048c9dcc04f0d44c0008edd36cbbf27859306e2601fa193fc1b15",
       "size": 109,
-      "category": "config"
+      "category": "test"
     },
     "test/fixtures/fake-repo/README.md": {
       "hash": "02e3d0d440a3152ab528355219d2285a0b5b0bd9e00086abd5fb3e7864e1fa39",
       "size": 63,
-      "category": "docs"
+      "category": "test"
     },
     "test/fixtures/fake-repo/src/api/users.test.ts": {
       "hash": "8eb9cb3808c8fe239cd116e7039b16757097eddb620ae44f7d5f94111d135cd9",
@@ -232,17 +292,17 @@
     "test/fixtures/fake-repo/src/api/users.ts": {
       "hash": "7945df2076bea66d265d2cf0b9c229bbcb0dde637b5de6e1af5b421b29f94c3a",
       "size": 198,
-      "category": "source"
+      "category": "test"
     },
     "test/guide.test.ts": {
-      "hash": "b3051534d6442fa980ae581af2b9ad99bbc18bca3b8220d340fab17cb94ae8f4",
-      "size": 5261,
+      "hash": "22fff349a326fc1fcf9649ee2b73791cd41fcbb7ac970a1157e0feb6f37ecf14",
+      "size": 7157,
       "category": "test"
     },
     "test/helpers.ts": {
       "hash": "f78ea91e37189223762da9cec1341952c3d87ae0eb750b19c60245e2df973bb1",
       "size": 457,
-      "category": "source"
+      "category": "test"
     },
     "test/init.test.ts": {
       "hash": "097f0705be17ac3640c88249e70ce5be3da0337fb281404a28772920de32d5a8",
@@ -254,14 +314,19 @@
       "size": 586,
       "category": "test"
     },
+    "test/source-matches.test.ts": {
+      "hash": "11a7a7775aca4c0100830d754ff6f776a081f7c38bb1c7f6dad9f00d3e7ea35d",
+      "size": 3553,
+      "category": "test"
+    },
     "test/verify.test.ts": {
-      "hash": "f63b28df48af9ace8fe582116ed15c4b3909f65e125f937883b6cde81d02247f",
-      "size": 2611,
+      "hash": "bfe44061a2deab9f412a6894f74ea0d7e9623e800a435f056c7afb6e6d477ecb",
+      "size": 3232,
       "category": "test"
     },
     "TODO.md": {
-      "hash": "e3fbecdccda4cfec5104c2f55270cf20bb5c052f308cb0c30fba009a51f54959",
-      "size": 4770,
+      "hash": "ec018dd188d9929bba8db40e27a3fde0a8be694bbe43ca44c89eee689f933ddd",
+      "size": 2164,
       "category": "docs"
     },
     "tsconfig.json": {
@@ -302,18 +367,18 @@
       "category": "note"
     },
     ".projnavi/modules/guide-ranking.md": {
-      "hash": "ff6c759a01d5e4e138a2000fee1a9106cfba3c85afe703bd9002ee62562194d2",
-      "size": 1507,
+      "hash": "0ed2548fa244efc511bde187dc752a021db690855b604b7b78e153f67f52b376",
+      "size": 2156,
       "category": "note"
     },
     ".projnavi/modules/onboard-verify.md": {
-      "hash": "f37ecbd1d1e5dbef8f1613d934c78b714f7574a678f2917cbc94a3e31bc11093",
-      "size": 1195,
+      "hash": "bb5a7f22a764ae046ed60564e24b493369dca33e79229a83ed0e9b20beb1a0a6",
+      "size": 1456,
       "category": "note"
     },
     ".projnavi/flows/benchmark-guide.md": {
-      "hash": "244246be75bb5d6534d8cdd7599f13cfa2d2ad0dc798e34ae533048bd7725ae8",
-      "size": 1631,
+      "hash": "ca33a7c8c3252452aab6ba4073b292083fe8b103310a5c05f05dd721e3530ba7",
+      "size": 1893,
       "category": "note"
     },
     ".projnavi/flows/common-change.md": {
@@ -337,8 +402,8 @@
       ]
     },
     "docs/benchmark-plan.md": {
-      "hash": "212deae782b3eab02c72d4e208eff99fd8ef26ff09292eacacabb25bb6e8dc8f",
-      "size": 2876,
+      "hash": "0e2830df06d16d0e9865c06b8189bc84784053c91e47ef10ab7bd3dfcad4b0bd",
+      "size": 5843,
       "category": "docs",
       "claimIds": [
         "claim-guide-benchmark-001"
@@ -377,16 +442,16 @@
       ]
     },
     "src/cli.ts": {
-      "hash": "f8e9a646d0a1544c99e58145a82aefb2c78ce21ab9e2ab5a4fcd4f6eeabaf730",
-      "size": 6609,
+      "hash": "747fe0e4ae61886fcc94e9d19bfaec2131cbbf9bc5905531d31d1e7b3e07b462",
+      "size": 6671,
       "category": "source",
       "claimIds": [
         "claim-cli-dispatch-001"
       ]
     },
     "src/commands/guide.ts": {
-      "hash": "e6030c46bfce9f52968e9f58e51cb2ad58aa0ca363ef404a666b4490e5e1f1bb",
-      "size": 1625,
+      "hash": "13361a6a3b4027ecda1247dba71edbc8bfee2c573992b062fd650c18732d6c01",
+      "size": 1909,
       "category": "source",
       "claimIds": [
         "claim-cli-dispatch-001",
@@ -394,8 +459,8 @@
       ]
     },
     "src/commands/init.ts": {
-      "hash": "4d50fb2ea34000b8898083765d87b93e93e0c18acab112462ee91436b0f25f41",
-      "size": 13431,
+      "hash": "796a01074d39753896529a3ae39d053ba8d8ac1a25984eaf8cf8421a3a9d4679",
+      "size": 13556,
       "category": "source",
       "claimIds": [
         "claim-agent-claude-integration-001",
@@ -414,8 +479,8 @@
       ]
     },
     "src/commands/onboard.ts": {
-      "hash": "20929dd37d04303be71ac676991d7e891d4831d7cbba19f32d3d34a62f3e20be",
-      "size": 2260,
+      "hash": "281509ae8fa606a0e4efe4ecc93307c91eba4988f9cb5a4de3e04abd8a75fb74",
+      "size": 2397,
       "category": "source",
       "claimIds": [
         "claim-cli-dispatch-001",
@@ -449,16 +514,16 @@
       ]
     },
     "src/core/guide-ranking.ts": {
-      "hash": "dde788c014e0d2b794e44235a64e470f2f8c561dff8343d7ebed96edad623939",
-      "size": 15388,
+      "hash": "a56be7479b6ba5c4a7df98729a463c282347a7a73c063f75824159efc278a4b9",
+      "size": 22984,
       "category": "source",
       "claimIds": [
         "claim-guide-ranking-001"
       ]
     },
     "src/core/manifest.ts": {
-      "hash": "c93c3386a48be09a450e39eccad88cac621d899f8aa4730bc7ba80c57edb2046",
-      "size": 9641,
+      "hash": "52036d6bacb00ad51bab7a0a78bd1feb2a45eace244af9729fbb64e2470c5672",
+      "size": 9780,
       "category": "source",
       "claimIds": [
         "claim-manifest-stable-001",
@@ -466,8 +531,8 @@
       ]
     },
     "src/core/onboard-scan.ts": {
-      "hash": "4a03948fd2bbd53a7ffef6f17ea64bb3a103831f9278068f4966cde6e61fbff1",
-      "size": 9657,
+      "hash": "a4b2befd60e2ad0ea6447d00fed66f31aec411b2780d07a8b2ab56802392b7b6",
+      "size": 10522,
       "category": "source",
       "claimIds": [
         "claim-onboard-manifest-001"
@@ -493,8 +558,8 @@
       ]
     },
     "src/core/verify.ts": {
-      "hash": "f8b47cd7616d1c476cab5ab9b377b274b473c594c407a938335201cbc6deaa24",
-      "size": 4293,
+      "hash": "abf1884dc8c55ec2a056b688436ea0b519b9db9375846b2a7748cda206e13424",
+      "size": 4386,
       "category": "source",
       "claimIds": [
         "claim-verify-stale-001"
@@ -509,7 +574,7 @@
     "test/fixtures/fake-repo/.projnavi/claims.jsonl": {
       "hash": "eebf76e7d84c016e68c6ea22655cc840e17206ee8426df27ccf4c570f5a7eba5",
       "size": 740,
-      "category": "evidence",
+      "category": "test",
       "claimIds": [
         "claim-guide-tests-001"
       ]
@@ -517,14 +582,14 @@
     "test/fixtures/fake-repo/.projnavi/glossary.json": {
       "hash": "76eae986b2d9ee9b2938b4dbaf554c5f2c31931153e22e0aaff75df9ee5c1fce",
       "size": 311,
-      "category": "evidence",
+      "category": "test",
       "claimIds": [
         "claim-guide-tests-001"
       ]
     },
     "test/guide.test.ts": {
-      "hash": "b3051534d6442fa980ae581af2b9ad99bbc18bca3b8220d340fab17cb94ae8f4",
-      "size": 5261,
+      "hash": "22fff349a326fc1fcf9649ee2b73791cd41fcbb7ac970a1157e0feb6f37ecf14",
+      "size": 7157,
       "category": "test",
       "claimIds": [
         "claim-guide-ranking-001",
@@ -543,8 +608,8 @@
       ]
     },
     "test/verify.test.ts": {
-      "hash": "f63b28df48af9ace8fe582116ed15c4b3909f65e125f937883b6cde81d02247f",
-      "size": 2611,
+      "hash": "bfe44061a2deab9f412a6894f74ea0d7e9623e800a435f056c7afb6e6d477ecb",
+      "size": 3232,
       "category": "test",
       "claimIds": [
         "claim-manifest-stable-001",
@@ -552,8 +617,8 @@
       ]
     },
     "TODO.md": {
-      "hash": "e3fbecdccda4cfec5104c2f55270cf20bb5c052f308cb0c30fba009a51f54959",
-      "size": 4770,
+      "hash": "ec018dd188d9929bba8db40e27a3fde0a8be694bbe43ca44c89eee689f933ddd",
+      "size": 2164,
       "category": "docs",
       "claimIds": [
         "claim-guide-benchmark-001"
@@ -561,10 +626,11 @@
     }
   },
   "inventory": {
-    "summary": "Detected Node package projnavi. Indexed 54 relevant files. Detected 8 test files.",
+    "summary": "Detected Node package projnavi. Indexed 67 relevant files. Detected 13 test files.",
     "packageName": "projnavi",
     "packageScripts": [
       "benchmark:guide",
+      "benchmark:quality",
       "build",
       "format",
       "format:docs",
@@ -581,19 +647,24 @@
       "test"
     ],
     "fileCounts": {
-      "source": 27,
-      "docs": 14,
-      "config": 5,
-      "test": 8
+      "source": 37,
+      "docs": 13,
+      "config": 4,
+      "test": 13
     },
     "tests": [
       "test/claims.test.ts",
       "test/cli-entrypoint.test.ts",
       "test/cli.test.ts",
+      "test/fixtures/fake-repo/package.json",
+      "test/fixtures/fake-repo/README.md",
       "test/fixtures/fake-repo/src/api/users.test.ts",
+      "test/fixtures/fake-repo/src/api/users.ts",
       "test/guide.test.ts",
+      "test/helpers.ts",
       "test/init.test.ts",
       "test/notes.test.ts",
+      "test/source-matches.test.ts",
       "test/verify.test.ts"
     ]
   }

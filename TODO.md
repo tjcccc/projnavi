@@ -1,79 +1,36 @@
 # TODO
 
-Post-MVP roadmap. Keep the work focused on the core loop:
-`init -> onboard -> guide -> verify -> benchmark`.
+Keep navigation local and deterministic. Optimize estimated tokens per essential file while protecting recall and precision.
 
-## Guide precision
+## v0.7.0 release checklist
 
-- [ ] Add layered guide output: `Read first`, `Likely next`, `Tests / validation`, and `Reference notes`.
-- [ ] Add `projnavi guide --compact` for token-bounded agent output.
-- [x] Add `projnavi guide --max-items <n>` to control first-pass output size.
-- [x] Prefer narrow evidence-backed claims over broad project or module notes.
-- [ ] Penalize broad notes that match many unrelated tasks.
-- [ ] Improve cross-domain ranking when a task mentions two related domains but the strongest claims cover only one.
-- [ ] Improve suggested test selection so unrelated high-scoring tests do not outrank domain-specific tests.
-- [ ] Mark guide items as `fresh`, `stale`, or `unknown`.
-- [ ] Penalize stale claims in guide ranking while still surfacing stale warnings.
+- [x] Group evidence, add detailed output and rank indexed companion files.
+- [x] Expand language and test discovery and add source fallback with conservative confidence.
+- [x] Check missed dependencies and caller coverage across repositories, including a Swift project without claims.
+- [x] Preserve removed example notes when onboarding initialized projects.
+- [x] Add a [repeatable quality check](docs/benchmark-plan.md#automated-quality-check) and document upgrade steps.
+- [ ] Publish the verified package and confirm the installed version and upgrade workflow.
 
-## Benchmark quality
+## Next validation
 
-- [ ] Add benchmark fixtures with expected core and secondary target files.
-- [ ] Report core hit rate, secondary hit rate, cross-domain target hit rate, irrelevant first-pass count, missed required scope files, and output size reduction.
-- [ ] Add regression thresholds for guide output growth and missed core files.
-- [ ] Add a quality flag for “improved relevance but failed to reduce output size.”
-- [ ] Track wrong suggested tests in benchmark review.
-- [ ] Keep captured benchmark outputs for local audit under an ignored directory.
+- [ ] Add unseen cross-domain tasks and missed caller cases before further tuning.
+- [ ] Measure large-repository latency. Investigate typical queries above 200 ms without sacrificing accuracy.
+- [ ] Track at least 90% essential recall, 85% useful first-pass precision and zero high-confidence complete misses.
+- [ ] Compare with manual discovery including actual source inspection and record wrong tests and missed scope.
 
-## Data quality
+## Improvements driven by observed misses
 
-- [ ] Add optional claim scopes: `core`, `secondary`, `reference`, `test`, and `warning`.
-- [ ] Add optional task tags such as `provider`, `generation`, `frontend`, `backend`, `cli`, `config`, `test`, and `docs`.
-- [ ] Add `projnavi notes lint` for missing evidence, broad claims, invalid paths, and weak metadata.
-- [ ] Add examples of high-quality narrow claims.
-- [ ] Add examples of cross-domain claims, such as CRM installation routes linked to product persistence, schema, and model files.
-- [ ] Add note/claim lint for tasks or notes that mention multiple domains while claims cover only one domain.
-- [ ] Stop `projnavi onboard` from recreating scaffold example notes after a project has real `.projnavi` notes.
+- [ ] Evaluate lightweight caller and import discovery for dependencies without shared terms.
+- [ ] Improve cross-domain ranking, broad-note penalties and test selection where benchmarks demonstrate gaps.
+- [ ] Add examples of narrowly scoped and cross-domain claims. Evaluate note lint for weak or missing evidence.
+- [ ] Evaluate JSON verification and an onboarding dry run or manifest-only mode for automation.
 
-## Freshness and onboarding
+## Deferred until demand is clear
 
-- [x] Stabilize manifest writes so repeated onboarding does not churn when tracked content is unchanged.
-- [ ] Add `projnavi verify --json`.
-- [ ] Add `projnavi verify --strict` as an explicit strictness flag.
-- [ ] Add `projnavi refresh-manifest`.
-- [ ] Add `projnavi onboard --dry-run`.
-- [ ] Add `projnavi onboard --update-manifest-only`.
-- [ ] Extract package scripts, test commands, and major directories into manifest/project notes.
-- [ ] Detect common project types such as Node, Tauri, Rust, Vite, and Next.js.
+- [ ] Decide whether repeated agent integration refresh warrants an update command and local installation tracking.
+- [ ] Revisit task tags, claim scopes, project-type detection and per-item freshness labels if existing metadata proves insufficient.
+- [ ] Consider syntax-aware extraction only if simpler relationship discovery leaves significant misses.
 
-## Agent integration
+## v1.0 readiness
 
-- [x] Add `projnavi --version` / `-v`.
-- [x] Add `projnavi integrate` for adding agent integrations after project init.
-- [x] Add `projnavi init --agent codex`.
-- [x] Add Codex global skill installation plus minimal repo `AGENTS.md` policy guidance.
-- [x] Add `projnavi init --agent claude` with a project-scoped `.claude/skills/projnavi/SKILL.md`.
-- [x] Add Cursor, OpenCode, generic agent doc, and generic skills directory integrations.
-- [x] Keep generated agent docs policy-only while full workflows live in skill files.
-- [x] Preserve existing agent files and update only managed sections or managed files.
-- [x] Add tests for idempotence and preservation of user-edited agent content.
-- [x] Document Codex, Claude Code, Cursor, OpenCode, generic agent doc, and generic skills directory usage.
-- [ ] Decide whether `projnavi update` should refresh project-local integration targets and user-local global skills.
-- [ ] If automatic skill refresh is needed, track global installs in user-local config and project integrations in repo-local config, not in `manifest.json`.
-
-## Product positioning
-
-- [x] Document that projnavi is strongest for high-entropy tasks and is not a replacement for `rg` on obvious narrow tasks.
-
-## v1.0.0 readiness
-
-- [ ] Keep benchmark examples that illustrate frontend/cross-layer wins, backend moderate wins, and cross-domain miss cases.
-- [ ] Define a small release-quality benchmark suite with target hit rate, missed-scope tolerance, wrong-test tolerance, and output-size reduction checks.
-- [ ] Decide whether `projnavi update` is required before 1.0, based on real repeated integration-refresh needs.
-
-## Later
-
-- [ ] Add MCP server support after CLI behavior is stable.
-- [ ] Add AI-assisted onboarding after notes and claims schema are stable.
-- [ ] Add Tree-sitter symbol extraction for stronger static claims.
-- [ ] Consider SQLite only if JSONL and Markdown become insufficient.
-- [ ] Consider embeddings only as optional discovery, not as ground truth.
+- [ ] Confirm the quality targets on independent projects and freeze documented CLI and data compatibility expectations.

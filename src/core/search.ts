@@ -41,14 +41,11 @@ export function uniqueStrings(values: string[]): string[] {
 export function isTestPath(value: string): boolean {
   const lower = value.toLowerCase();
   return (
+    /tests?\.(swift|java|kt|cs)$/.test(lower) ||
+    /^(tests?|__tests__)\//.test(lower) ||
+    /(^|\/)test_[^/]+\.py$|_test\.(py|go|rb)$|\.(test|spec)\.[cm]?[jt]sx?$/.test(lower) ||
     lower.includes("/test/") ||
     lower.includes("/tests/") ||
-    lower.includes("__tests__") ||
-    lower.endsWith(".test.ts") ||
-    lower.endsWith(".test.tsx") ||
-    lower.endsWith(".test.js") ||
-    lower.endsWith(".spec.ts") ||
-    lower.endsWith(".spec.tsx") ||
-    lower.endsWith(".spec.js")
+    lower.includes("__tests__")
   );
 }

@@ -1,3 +1,4 @@
+import { queryTerms, sourceCandidates, type SourceMatch } from "./source-matches.js";
 import type { Claim, Glossary, GlossaryTerm, Manifest } from "./schemas.js";
 import type { NoteDoc } from "./notes.js";
 import type { VerifyReport } from "./verify.js";
@@ -65,33 +66,66 @@ export function buildTaskBrief(input: {
   verifyReport: VerifyReport;
   parserWarnings: string[];
   maxItems?: number;
+  detailed?: boolean;
+  sources?: SourceMatch[];
 }): TaskBrief {
-  const tokens = tokenize(input.task);
-  const rankedClaims = rankClaims(input.task, tokens, input.claims, input.verifyReport);
+  const words = tokenize(input.task);
+  const meaningful = words.filter((word) => !/^(the|for|and|with|through|including|to|in|of|on|an|new|add|fix|update|investigate)$/.test(word));
+  const tokens = meaningful.length ? meaningful : words;
+  const matches = rankClaims(input.task, tokens, input.claims, input.verifyReport);
   const rankedTerms = rankGlossaryTerms(input.task, tokens, input.glossary);
   const rankedNotes = rankNotes(input.task, tokens, input.notes);
-  const staleDataWarnings = buildStaleWarnings(input.verifyReport, rankedClaims);
+  const warningMatches = input.verifyReport.staleClaims.length && tokens !== words
+    ? matches.concat(rankClaims(input.task, words, input.claims, input.verifyReport))
+    : matches;
+  const staleDataWarnings = buildStaleWarnings(input.verifyReport, warningMatches);
+  // Keep freshness warnings even for claims omitted from the brief.
+  const threshold = (matches[0]?.score ?? 0) * 0.5;
+  const rankedClaims = matches.filter(({ score, reasons }) =>
+    score >= threshold || reasons.includes("exact phrase in keyword")
+  );
   const warnings = [...input.parserWarnings];
 
   if (!input.verifyReport.manifestFound) {
     staleDataWarnings.push("manifest.json was not found. Run `projnavi onboard` before trusting freshness signals.");
   }
 
-  if (rankedClaims.length === 0 && rankedTerms.length === 0 && rankedNotes.length === 0) {
+  const missing = new Set(input.verifyReport.missingFiles.map((issue) => issue.path));
+  const sources = (input.sources ?? []).filter((source) => !missing.has(source.path));
+  const curated = buildReadFirst(
+    rankedClaims, rankedTerms, rankedNotes, input.task, tokens, input.manifest,
+    input.maxItems && input.maxItems > 8 ? input.maxItems : undefined
+  );
+  const { agreement, fallback, candidates } = sourceCandidates(sources, curated.map((item) => item.path), input.task);
+  const hasCompanions = curated.some((item) => item.reason.startsWith(".projnavi/flows/"));
+  const useFallback = fallback && !hasCompanions;
+  const selected = hasCompanions ? curated : mergeSources(curated, candidates, useFallback, input.maxItems);
+  const readFirst = selected.slice(0, input.maxItems);
+  const supported = useFallback ? [] : rankedClaims;
+  const relatedTests = selected.map((item) => item.path).filter(isTestPath);
+  const suggestedTests = uniqueStrings([
+    ...relatedTests, ...buildSuggestedTests(input.task, tokens, supported, relatedTests.length ? null : input.manifest)
+  ]).slice(0, 5);
+  const relevantConcepts = useFallback ? [] : buildRelevantConcepts(rankedClaims, rankedTerms);
+  const evidence = buildEvidence(supported, input.detailed);
+  const paths = new Set(selected.map((item) => item.path));
+  const hits = sources.filter((source) => paths.has(source.path));
+  const covered = new Set(hits.flatMap((hit) => hit.terms)).size;
+  const coverage = covered / Math.max(1, queryTerms(input.task).length);
+  const confidence = buildConfidence(rankedClaims, rankedTerms, rankedNotes, {
+    agreement, coverage, fallback: useFallback, stale: staleDataWarnings.length > 0
+  });
+  if (!readFirst.length) {
     warnings.push("No high-precision projnavi matches found for this task.");
+  } else if (useFallback) {
+    warnings.push("Source matches only. Check ownership and add missing claims during onboarding.");
   }
-
-  const readFirst = buildReadFirst(rankedClaims, rankedTerms, rankedNotes, input.maxItems ?? 8);
-  const suggestedTests = buildSuggestedTests(input.task, tokens, rankedClaims, input.manifest);
-  const relevantConcepts = buildRelevantConcepts(rankedClaims, rankedTerms);
-  const evidence = buildEvidence(rankedClaims);
-  const confidence = buildConfidence(rankedClaims, rankedTerms, rankedNotes);
 
   return {
     task: input.task,
     confidence,
     readFirst,
-    relevantNotes: rankedNotes.slice(0, 5).map((ranked) => ({
+    relevantNotes: (useFallback ? [] : rankedNotes).slice(0, 5).map((ranked) => ({
       path: ranked.note.path,
       title: ranked.note.title,
       reason: ranked.reasons.join("; ")
@@ -103,6 +137,30 @@ export function buildTaskBrief(input: {
     evidence,
     disclaimer: DISCLAIMER
   };
+}
+
+function mergeSources(curated: ReadFirstItem[], candidates: SourceMatch[], fallback: boolean, maxItems?: number) {
+  const files = candidates.map(({ path }): ReadFirstItem => ({ path, kind: "file", reason: "source match" }));
+  if (fallback) {
+    return files.slice(0, maxItems ?? 8);
+  }
+  if (!files.length) {
+    return curated;
+  }
+  const paths = new Set(files.map((file) => file.path));
+  const additions = files.filter((file) => !curated.some((item) => item.path === file.path));
+  if (!additions.length && curated.length <= 4) {
+    return curated;
+  }
+  const seen = new Set<string>();
+  const retained = curated.filter((item) => {
+    const first = !seen.has(item.reason);
+    seen.add(item.reason);
+    return paths.has(item.path) || item.reason === curated[0]?.reason || (first && item.reason.startsWith("supports "));
+  });
+  const direct = retained.filter((item) => paths.has(item.path));
+  const supporting = retained.filter((item) => !paths.has(item.path));
+  return [...direct, ...additions, ...supporting].slice(0, maxItems ?? 8);
 }
 
 function rankClaims(task: string, tokens: string[], claims: Claim[], verifyReport: VerifyReport): RankedClaim[] {
@@ -225,7 +283,7 @@ function rankNotes(task: string, tokens: string[], notes: NoteDoc[]): RankedNote
         reasons.push("exact phrase in note body");
       }
 
-      const titleTokens = tokenOverlapScore(note.title, tokens, 2);
+      const titleTokens = tokenOverlapScore(note.title, tokens, 3);
       const bodyTokens = tokenOverlapScore(note.body, tokens, 0.75);
       score += titleTokens.score + bodyTokens.score;
 
@@ -255,11 +313,49 @@ function isStrongEnough(score: number, tokens: string[], reasons: string[]): boo
   return score >= 6 && matchedTokenCount >= 2;
 }
 
+function findCompanions(tokens: string[], notes: RankedNote[], manifest: Manifest | null) {
+  const intent = tokens.filter((word) => /^(contract|schema|migration|fixture|example)s?$/.test(word));
+  if (!manifest || !intent.length) {
+    return [];
+  }
+
+  const flow = notes.find(({ note }) =>
+    note.kind === "flow" && tokenOverlapScore(note.title, tokens, 1).score >= 2
+  )?.note;
+  if (!flow) {
+    return [];
+  }
+
+  const paths = Array.from(flow.body.matchAll(/`([^`\n]+)`/g), (match) => match[1] ?? "")
+    .filter((path) => Object.hasOwn(manifest.files, path) &&
+      (/examples?|fixtures?|schemas?|migrations?|golden/i.test(path) || /\.(json|ya?ml|sql)$/.test(path)));
+  if (!paths.length) {
+    return [];
+  }
+
+  const companions = uniqueStrings(paths).slice(0, 3).map((path) => ({
+    path, reason: flow.path, priority: 0
+  }));
+  const title = tokenize(flow.title);
+  const tests = manifest.inventory.tests.filter((path) => {
+    const name = path.split("/").pop() ?? "";
+    const parts = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/);
+    return intent.some((word) => title.includes(word) && parts.includes(word.replace(/s$/, "")));
+  });
+  if (tests.length === 1 && tests[0]) {
+    companions.push({ path: tests[0], reason: "indexed test name match", priority: 0 });
+  }
+  return companions;
+}
+
 function buildReadFirst(
   rankedClaims: RankedClaim[],
   rankedTerms: RankedGlossaryTerm[],
   rankedNotes: RankedNote[],
-  maxItems: number
+  task: string,
+  tokens: string[],
+  manifest: Manifest | null,
+  maxItems?: number
 ): ReadFirstItem[] {
   const items: ReadFirstItem[] = [];
   const topClaimScore = rankedClaims[0]?.score ?? 0;
@@ -271,10 +367,44 @@ function buildReadFirst(
     items.push({ path: ranked.note.path, reason: ranked.reasons.join("; "), kind: "note" });
   }
 
-  for (const ranked of rankedClaims.slice(0, 8)) {
-    for (const path of uniqueStrings([...ranked.claim.paths, ...ranked.claim.evidence.map((item) => item.path)])) {
-      items.push({ path, reason: `supports ${ranked.claim.id}`, kind: "file" });
-    }
+  const companions = findCompanions(tokens, rankedNotes, manifest);
+  const symbols = tokenize((task.match(/\b\w*[a-z][A-Z]\w*/g) ?? []).join(" "));
+  const batches = rankedClaims.slice(0, 8).map(({ claim }) => {
+    const paths = uniqueStrings([...claim.paths, ...claim.evidence.map((item) => item.path)]);
+    return paths.map((path) => {
+      const evidence = claim.evidence.find((item) => item.path === path);
+      const note = evidence?.note ?? "";
+      const direct = tokenOverlapScore(note, symbols, 1).score;
+      const specific = !symbols.length && tokenOverlapScore(note, tokens, 1).score >= 2;
+      const name = path.split("/").pop()?.split(".")[0] ?? "";
+      const named = tokens.includes(name.toLowerCase());
+      const priority = direct * 2 + Number(named) + Number(specific || (evidence !== undefined && companions.length > 0));
+      return { path, reason: `supports ${claim.id}`, priority };
+    }).sort((a, b) => b.priority - a.priority);
+  });
+  // Stable ties preserve the author's order. Reserve space for explicit dependencies.
+  const files = batches.flat();
+  const primary = batches[0] ?? [];
+  const layerMatches = primary.some(({ path }) => !isTestPath(path) &&
+    path.split("/").slice(0, -1).some((dir) => tokens.includes(dir.toLowerCase()))
+  );
+  const focused = primary.filter(({ priority }) => priority > 0);
+  let defaultLimit = 8;
+  if (companions.length) {
+    defaultLimit = layerMatches ? 12 : 1 + companions.length;
+  } else if (symbols.length && focused.length >= 2) {
+    defaultLimit = Math.min(8, focused.length);
+  }
+  const limit = maxItems ?? defaultLimit;
+  // Give another strongly matched concept a slot before a long first claim fills the list.
+  const secondary = batches[1]?.find((item) => !primary.some((first) => first.path === item.path));
+  if (secondary && primary.length >= limit && limit > 1 && !companions.length &&
+      (rankedClaims[1]?.score ?? 0) >= topClaimScore * 0.8) {
+    files.splice(limit - 1, 0, secondary);
+  }
+  files.splice(1, 0, ...companions);
+  for (const { path, reason } of files) {
+    items.push({ path, reason, kind: "file" });
   }
 
   for (const ranked of rankedTerms.slice(0, 5)) {
@@ -303,7 +433,7 @@ function buildReadFirst(
       seen.add(item.path);
       return true;
     })
-    .slice(0, maxItems);
+    .slice(0, limit);
 }
 
 function isTaskSpecificNote(ranked: RankedNote, topClaimScore: number): boolean {
@@ -365,7 +495,7 @@ function buildRelevantConcepts(rankedClaims: RankedClaim[], rankedTerms: RankedG
   return uniqueStrings(concepts.filter((concept) => concept.trim().length > 0)).slice(0, 8);
 }
 
-function buildEvidence(rankedClaims: RankedClaim[]): BriefEvidence[] {
+function buildEvidence(rankedClaims: RankedClaim[], detailed = false): BriefEvidence[] {
   const evidence: BriefEvidence[] = [];
 
   for (const ranked of rankedClaims.slice(0, 6)) {
@@ -379,7 +509,7 @@ function buildEvidence(rankedClaims: RankedClaim[]): BriefEvidence[] {
       continue;
     }
 
-    for (const item of ranked.claim.evidence.slice(0, 2)) {
+    for (const item of detailed ? ranked.claim.evidence : ranked.claim.evidence.slice(0, 2)) {
       evidence.push({
         claimId: ranked.claim.id,
         claim: ranked.claim.claim,
@@ -392,26 +522,32 @@ function buildEvidence(rankedClaims: RankedClaim[]): BriefEvidence[] {
     }
   }
 
-  return evidence.slice(0, 8);
+  return detailed ? evidence : evidence.slice(0, 8);
 }
 
 function buildConfidence(
   rankedClaims: RankedClaim[],
   rankedTerms: RankedGlossaryTerm[],
-  rankedNotes: RankedNote[]
+  rankedNotes: RankedNote[],
+  signals: { agreement: boolean; coverage: number; fallback: boolean; stale: boolean }
 ): TaskBrief["confidence"] {
+  const { agreement, coverage, fallback, stale } = signals;
   const topScore = Math.max(
     rankedClaims[0]?.score ?? 0,
     rankedTerms[0]?.score ?? 0,
     rankedNotes[0]?.score ?? 0
   );
 
+  if (fallback) {
+    return { label: "low", score: 0.4 };
+  }
   if (topScore <= 0) {
     return { label: "none", score: 0 };
   }
 
   const claimConfidence = rankedClaims[0]?.claim.confidence ?? 0.65;
-  const score = Math.min(0.95, Math.round(((topScore / 24) * 0.65 + claimConfidence * 0.35) * 100) / 100);
+  const cap = stale || !agreement || coverage < 0.75 || !rankedClaims.length ? 0.69 : 0.95;
+  const score = Math.min(cap, Math.round(((topScore / 24) * 0.65 + claimConfidence * 0.35) * 100) / 100);
   const label = score >= 0.75 ? "high" : score >= 0.5 ? "medium" : "low";
   return { label, score };
 }
@@ -429,26 +565,39 @@ function buildStaleWarnings(verifyReport: VerifyReport, rankedClaims: RankedClai
   return uniqueStrings(warnings);
 }
 
-export function formatBriefMarkdown(brief: TaskBrief): string {
+export function formatBriefMarkdown(brief: TaskBrief, detailed = false): string {
+  const concepts = detailed ? brief.relevantConcepts : brief.relevantConcepts.filter((term) =>
+    !brief.readFirst.some((item) => item.path === term) &&
+    (/[a-z][A-Z]/.test(term) || !exactPhraseMatch(brief.task, term))
+  );
+  const groups = new Map<string, { summary: string; locations: string[] }>();
+  for (const item of brief.evidence) {
+    let group = groups.get(item.claimId);
+    if (!group) {
+      if (!detailed && groups.size >= 2) {
+        break;
+      }
+      const summary = `${item.claimId} (${item.source}, ${item.confidence.toFixed(2)}) - ${item.claim}`;
+      group = { summary, locations: [] };
+      groups.set(item.claimId, group);
+    }
+    if (item.path) {
+      group.locations.push(item.path + (item.lines ? `:${item.lines.join("-")}` : ""));
+    }
+  }
   return [
     `Task: ${brief.task}`,
-    `Confidence: ${brief.confidence.label} (${brief.confidence.score.toFixed(2)})`,
+    `Confidence: ${brief.confidence.label} (${brief.confidence.score.toFixed(2)}) — match strength only`,
     "",
     formatList("Read first", brief.readFirst.map((item) => `${item.path} - ${item.reason}`)),
-    formatList("Relevant notes", brief.relevantNotes.map((note) => `${note.path} - ${note.title}; ${note.reason}`)),
-    formatList("Relevant concepts", brief.relevantConcepts),
+    formatList("Relevant notes", brief.relevantNotes.slice(0, detailed ? 5 : 2).map((note) => detailed ? `${note.path} - ${note.title}; ${note.reason}` : note.path)),
+    formatList("Relevant concepts", concepts),
     formatList("Suggested tests", brief.suggestedTests),
-    formatList("Warnings", brief.warnings),
-    formatList("Stale data warnings", brief.staleDataWarnings),
-    formatList(
-      "Evidence",
-      brief.evidence.map((item) => {
-        const location = item.path
-          ? `${item.path}${item.lines ? `:${item.lines[0]}-${item.lines[1]}` : ""}`
-          : "no evidence path";
-        return `${item.claimId} (${item.source}, ${item.confidence.toFixed(2)}) - ${location} - ${item.claim}`;
-      })
-    ),
+    detailed || brief.warnings.length ? formatList("Warnings", brief.warnings) : "",
+    detailed || brief.staleDataWarnings.length ? formatList("Stale data warnings", brief.staleDataWarnings) : "",
+    formatList("Evidence", [...groups.values()].map(({ summary, locations }) =>
+      [summary, ...uniqueStrings(locations)].join("\n  ")
+    )),
     "",
     brief.disclaimer
   ]
