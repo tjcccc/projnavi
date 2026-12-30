@@ -12,7 +12,7 @@ The task brief includes read-first items, relevant notes, concepts, tests, warni
 
 Default text groups evidence by claim. Use `--detailed` for additional paths and match reasons. Confidence measures match strength. Named symbols can narrow the first pass. Cross-layer tasks can include up to twelve items when a matching flow names indexed companions. Test name matches are heuristic.
 
-`src/core/source-matches.ts` gathers query terms while freshness checks read each file. It ranks rare terms and filenames, then suggests related files or a low-confidence fallback. `src/core/guide-ranking.ts` combines those matches with documented paths and caps confidence when coverage or agreement is weak. See `test/source-matches.test.ts`.
+`src/core/source-matches.ts` gathers query terms while freshness checks read each file. It ranks rare terms and filenames, then suggests related files or a low-confidence fallback. `src/core/guide-ranking.ts` combines those matches with documented paths and caps confidence when coverage or agreement is weak. When notes and source point to different files the brief interleaves both, with files supported by both first. Simple plurals are folded in `src/core/search.ts`. See `test/source-matches.test.ts` and `test/reliability.test.ts`.
 
 Known precision risks to track:
 

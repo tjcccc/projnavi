@@ -4,7 +4,7 @@
 
 Humans initialize it once. Agents use it repeatedly.
 
-**Upgrading to 0.7.0?** Run `projnavi onboard` and then `projnavi verify` in each existing project so the guide can search newly supported source files.
+**Upgrading to 0.7.1?** Run `projnavi onboard` and then `projnavi verify` in each existing project. This removes files that only your machine ignores from the shared manifest and lets the guide search newly supported source files.
 
 For Codex users, the common setup is:
 
@@ -80,7 +80,7 @@ Its output is navigation advice, not ground truth. Coding agents must verify sou
 3. The human asks the agent `projnavi onboard` in Codex or `/projnavi onboard` in Claude Code.
 4. The agent runs `projnavi onboard`, inspects the repo, improves `.projnavi` notes/glossary/claims, runs `projnavi onboard` again, and then runs `projnavi verify`.
 5. For future broad tasks, the agent runs `projnavi guide "<task>"` before reading large parts of the repo.
-6. `projnavi verify` checks whether evidence or indexed files changed since onboarding.
+6. `projnavi verify` checks whether evidence or indexed files changed since onboarding and whether evidence line ranges exist. It also lists ranges that look like placeholders.
 
 ## Commands
 
@@ -158,9 +158,9 @@ The result should be used as a starting map only. The agent must verify the refe
 
 The default text brief groups evidence by claim and shows up to two claims and two relevant notes. Use `--detailed` for note match reasons and all evidence locations from up to six ranked claims. JSON keeps its existing structure and evidence limits. The default also skips empty warning sections and redundant concepts. Confidence reflects match strength. High confidence requires a claim, fresh guidance, agreement with a top source result and at least 75% coverage of the search terms. A high score cannot establish that every required file was found.
 
-Run `projnavi onboard` again after upgrading to include Python, SQL, HTML, stylesheets, Swift and other newly supported source types. The scanner skips ignored and oversized files and common Python caches. It warns when explicit evidence falls outside automatic discovery or both claims and glossary terms are absent.
+Run `projnavi onboard` again after upgrading to include Python, SQL, HTML, stylesheets, Swift and other newly supported source types. The scanner skips oversized files, common Python caches and everything Git ignores, including through nested and global ignore files. It warns when explicit evidence falls outside automatic discovery or both claims and glossary terms are absent.
 
-While checking freshness, `guide` looks for up to 32 distinct ASCII search terms in indexed source and test paths and content. It weights rare terms and matching filenames more heavily and groups related templates and tests. Only query matches are kept in memory. The manifest format is unchanged. When source matches disagree with the project notes, the guide can return low-confidence source suggestions. Check those files before relying on them. Comments, generated files and similar names can all produce false matches.
+While checking freshness, `guide` looks for up to 32 distinct ASCII search terms in indexed source and test paths and content. It weights rare terms and matching filenames more heavily and groups related templates and tests. Only query matches are kept in memory. The manifest format is unchanged. When source matches disagree with the project notes, the guide lists both at low confidence. Check those files before relying on them. Comments, generated files and similar names can all produce false matches.
 
 Read first usually lists up to eight items. Named symbols can narrow the list. A cross-layer task with indexed companions can expand it to twelve. An explicit `--max-items` overrides the adaptive limit. During onboarding, give flow notes a descriptive title containing the feature and contract or schema name. Write required example, migration and fixture paths in backticks. Link regression tests in claims and name implementation symbols in evidence notes. A unique matching indexed test name is only a hint. Verify the relationship in source.
 

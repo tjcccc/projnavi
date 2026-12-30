@@ -1,4 +1,5 @@
 import { orderedBatches } from './batches.js';
+import { checkLineRanges, createLineCounter, type LineIssue } from './line-ranges.js';
 import { createFileHasher, readManifest } from './manifest.js';
 import { normalizeRelPath, resolveInRoot } from './paths.js';
 import type { Claim, Glossary, Manifest } from './schemas.js';
@@ -15,6 +16,10 @@ export interface VerifyReport {
   missingFiles: VerifyIssue[];
   untrackedFiles: VerifyIssue[];
   staleClaims: string[];
+  /** Evidence line ranges that point at nothing. */
+  invalidRanges: LineIssue[];
+  /** Ranges that resolve but look like placeholders or overshoot the file. */
+  suspiciousRanges: LineIssue[];
   manifestFound: boolean;
 }
 
@@ -36,6 +41,8 @@ export async function verifyAgainstManifest(
       missingFiles: [],
       untrackedFiles: [],
       staleClaims: [],
+      invalidRanges: [],
+      suspiciousRanges: [],
       manifestFound: false,
     };
   }
@@ -46,13 +53,26 @@ export async function verifyAgainstManifest(
   const untrackedFiles: VerifyIssue[] = [];
   const staleClaimIds = new Set<string>();
 
+  const ranged = new Set(
+    claims.flatMap((claim) => claim.evidence.filter((item) => item.lines).map((item) => normalizeRelPath(item.path))),
+  );
+  const lineCounts = new Map<string, number>();
+
   const hashFile = createFileHasher();
   const checks = orderedBatches(targets, async (target, slot) => {
     const known = manifest.evidence[target.path] ?? manifest.files[target.path] ?? manifest.notes[target.path];
     if (!known) {
       return 'untracked';
     }
-    const hash = await hashFile(resolveInRoot(root, target.path), slot, inspect?.(target.path));
+    const search = inspect?.(target.path);
+    const counter = ranged.has(target.path) ? createLineCounter() : undefined;
+    const hash = await hashFile(resolveInRoot(root, target.path), slot, (chunk) => {
+      search?.(chunk);
+      counter?.add(chunk);
+    });
+    if (counter) {
+      lineCounts.set(target.path, counter.total());
+    }
     return hash === known.hash ? 'fresh' : 'changed';
   });
 
@@ -92,11 +112,15 @@ export async function verifyAgainstManifest(
     }
   }
 
+  const ranges = checkLineRanges(claims, lineCounts, normalizeRelPath);
+
   return {
     changedFiles,
     missingFiles,
     untrackedFiles,
     staleClaims: [...staleClaimIds].sort(),
+    invalidRanges: ranges.invalid,
+    suspiciousRanges: ranges.suspicious,
     manifestFound: true,
   };
 }

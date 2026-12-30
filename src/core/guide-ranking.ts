@@ -99,14 +99,18 @@ export function buildTaskBrief(input: {
   const { agreement, fallback, candidates } = sourceCandidates(sources, curated.map((item) => item.path), input.task);
   const hasCompanions = curated.some((item) => item.reason.startsWith(".projnavi/flows/"));
   const useFallback = fallback && !hasCompanions;
-  const selected = hasCompanions ? curated : mergeSources(curated, candidates, useFallback, input.maxItems);
+  // When the notes and the source disagree, either can be right. Show both.
+  const documented = useFallback ? documentedFiles(rankedClaims, rankedTerms, sources) : [];
+  const conflict = documented.length > 0;
+  const sourceOnly = useFallback && !conflict;
+  const selected = hasCompanions ? curated : mergeSources(curated, candidates, sourceOnly, input.maxItems, documented);
   const readFirst = selected.slice(0, input.maxItems);
-  const supported = useFallback ? [] : rankedClaims;
+  const supported = sourceOnly ? [] : rankedClaims;
   const relatedTests = selected.map((item) => item.path).filter(isTestPath);
   const suggestedTests = uniqueStrings([
     ...relatedTests, ...buildSuggestedTests(input.task, tokens, supported, relatedTests.length ? null : input.manifest)
   ]).slice(0, 5);
-  const relevantConcepts = useFallback ? [] : buildRelevantConcepts(rankedClaims, rankedTerms);
+  const relevantConcepts = sourceOnly ? [] : buildRelevantConcepts(rankedClaims, rankedTerms);
   const evidence = buildEvidence(supported, input.detailed);
   const paths = new Set(selected.map((item) => item.path));
   const hits = sources.filter((source) => paths.has(source.path));
@@ -117,15 +121,22 @@ export function buildTaskBrief(input: {
   });
   if (!readFirst.length) {
     warnings.push("No high-precision projnavi matches found for this task.");
+  } else if (conflict) {
+    warnings.push("Source matches and project notes point to different files. Check both before editing.");
   } else if (useFallback) {
     warnings.push("Source matches only. Check ownership and add missing claims during onboarding.");
   }
+
+  const matchedClaims = new Set(supported.map(({ claim }) => claim.id));
+  warnings.push(...input.verifyReport.invalidRanges
+    .filter((issue) => matchedClaims.has(issue.claimId))
+    .map((issue) => issue.message));
 
   return {
     task: input.task,
     confidence,
     readFirst,
-    relevantNotes: (useFallback ? [] : rankedNotes).slice(0, 5).map((ranked) => ({
+    relevantNotes: (sourceOnly ? [] : rankedNotes).slice(0, 5).map((ranked) => ({
       path: ranked.note.path,
       title: ranked.note.title,
       reason: ranked.reasons.join("; ")
@@ -139,10 +150,32 @@ export function buildTaskBrief(input: {
   };
 }
 
-function mergeSources(curated: ReadFirstItem[], candidates: SourceMatch[], fallback: boolean, maxItems?: number) {
+// Files named by matching claims or terms, best source match first. Files without one keep the author's order.
+function documentedFiles(claims: RankedClaim[], terms: RankedGlossaryTerm[], sources: SourceMatch[]): ReadFirstItem[] {
+  const scores = new Map(sources.map(({ path, score }) => [path, score]));
+  const items = [
+    ...claims.slice(0, 8).flatMap(({ claim }) =>
+      uniqueStrings([...claim.paths, ...claim.evidence.map((item) => item.path)])
+        .map((path): ReadFirstItem => ({ path, kind: "file", reason: `supports ${claim.id}` }))),
+    ...terms.slice(0, 5).flatMap(({ term }) =>
+      term.paths.map((path): ReadFirstItem => ({ path, kind: "file", reason: `mapped from glossary term ${term.term}` })))
+  ];
+  return items
+    .filter((item, index) => items.findIndex((other) => other.path === item.path) === index)
+    .sort((a, b) => (scores.get(b.path) ?? 0) - (scores.get(a.path) ?? 0));
+}
+
+function mergeSources(curated: ReadFirstItem[], candidates: SourceMatch[], fallback: boolean, maxItems?: number, documented: ReadFirstItem[] = []) {
   const files = candidates.map(({ path }): ReadFirstItem => ({ path, kind: "file", reason: "source match" }));
   if (fallback) {
     return files.slice(0, maxItems ?? 8);
+  }
+  if (documented.length) {
+    const seen = new Set<string>();
+    return Array.from({ length: Math.max(files.length, documented.length) }, (_, index) => [files[index], documented[index]])
+      .flat()
+      .filter((item): item is ReadFirstItem => item !== undefined && !seen.has(item.path) && Boolean(seen.add(item.path)))
+      .slice(0, maxItems ?? 8);
   }
   if (!files.length) {
     return curated;

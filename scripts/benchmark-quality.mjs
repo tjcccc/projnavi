@@ -14,7 +14,12 @@ const cases = [
   {
     task: 'Fix stale evidence warnings for changed files during verify',
     required: ['src/core/verify.ts', 'src/commands/verify.ts', 'test/verify.test.ts'],
-    supporting: ['src/core/onboard-scan.ts', 'src/core/manifest.ts'],
+    supporting: [
+      'src/core/onboard-scan.ts',
+      'src/core/manifest.ts',
+      'src/core/line-ranges.ts',
+      'test/reliability.test.ts',
+    ],
   },
   {
     task: 'Preserve managed sections on repeated Claude Code integration',

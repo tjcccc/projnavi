@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - Reliable manifests and matching
+
+- Run `projnavi onboard` after upgrading. Discovery now leaves out files Git ignores through nested ignore files, `.git/info/exclude` or a global ignore file. Such files entered the shared manifest and made `verify` fail on every other machine. Tracked and explicitly referenced files are kept.
+- When source matches and project notes point to different files, `guide` shows both at low confidence. It previously dropped the matching claims.
+- Simple plurals match their singular, so `labs` finds `lab`. Three-letter source terms match whole words and camelCase parts only, so `FAS` no longer matches `breakfast`.
+- `verify` fails when an evidence range is invalid or starts after the last line. Ranges that cover only line 1 of a longer file, or run past the end, are listed for review on stderr without failing. `onboard` reports how many claims have no line ranges at all.
+
 ## 0.7.0 - Source discovery and compact navigation
 
 - Run `projnavi onboard` after upgrading to refresh the inventory. Discovery now covers Python, SQL, HTML, stylesheets, Swift and more languages. Repeated onboarding respects removed example notes in initialized projects.

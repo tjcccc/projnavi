@@ -32,17 +32,26 @@ export async function runVerify(root: string, options: VerifyOptions): Promise<C
     formatList("Missing files", report.missingFiles.map((issue) => issue.message)),
     formatList("Untracked referenced files", report.untrackedFiles.map((issue) => issue.message)),
     formatList("Claims with stale evidence", report.staleClaims),
+    report.invalidRanges.length > 0 ? formatList("Invalid evidence lines", report.invalidRanges.map((issue) => issue.message)) : "",
     parserWarnings.length > 0 ? formatList("Warnings", parserWarnings) : ""
   ].filter((line) => line.length > 0);
 
-  const hasFreshnessIssues =
+  const review = report.suspiciousRanges.length > 0
+    ? formatList("Evidence lines to review", report.suspiciousRanges.map((issue) => issue.message))
+    : undefined;
+
+  const hasIssues =
+    report.invalidRanges.length > 0 ||
     report.changedFiles.length > 0 ||
     report.missingFiles.length > 0 ||
     report.untrackedFiles.length > 0 ||
     report.staleClaims.length > 0;
 
-  const output = hasFreshnessIssues ? lines.join("\n") : "All tracked projnavi data is fresh.";
-  return hasFreshnessIssues && !options.nonStrict ? fail(output) : ok(output);
+  const output = hasIssues ? lines.join("\n") : "All tracked projnavi data is fresh.";
+  if (hasIssues && !options.nonStrict) {
+    return fail(review ? `${output}\n${review}` : output);
+  }
+  return ok(output, review);
 }
 
 function formatList(title: string, values: string[]): string {

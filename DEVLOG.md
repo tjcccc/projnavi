@@ -1,5 +1,11 @@
 # DEVLOG
 
+## 2026-12-30 — Prepare v0.7.1
+
+- Fixed four problems found while onboarding two application repositories: machine-local files in committed manifests, claims discarded when source matches disagreed, literal plural and substring matching, and unchecked evidence ranges. One project had twenty claims without a single line range and no hint about it.
+- Discovery keeps its own walk and filters the result with `git check-ignore`. Without Git or outside a repository only the root `.gitignore` applies, as before.
+- Compared 0.7.0 and 0.7.1 on 33 questions in three repositories. Known questions stayed at 42/42 essential files, previously failing ones went from 7/12 to 10/12 and new ones from 11/15 to 13/15. Low-confidence briefs are longer because they now list notes and source. Remaining misses need shared terms between the question and the notes.
+
 ## 2026-12-29 — Prepare v0.7.0
 
 - Added `pnpm benchmark:quality` for first-pass recall, precision, wrong tests, determinism and estimated tokens per essential file. The five cases combine three repository tasks and two temporary fixture tasks.

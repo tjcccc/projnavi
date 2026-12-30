@@ -14,12 +14,27 @@ export function exactPhraseMatch(haystack: string, needle: string): boolean {
   return normalizedNeedle.length > 0 && normalizeText(haystack).includes(normalizedNeedle);
 }
 
-export function tokenOverlapScore(haystack: string, tokens: string[], weight: number): { score: number; matches: string[] } {
-  const haystackTokens = new Set(tokenize(haystack));
-  const matches = tokens.filter((token) => haystackTokens.has(token));
+// "labs" and "lab" are the same word. Leave short names such as FAS or CSS and endings such as status alone.
+export function foldPlural(word: string): string {
+  return word.length > 3 && /[^isu]s$/.test(word) ? word.slice(0, -1) : word;
+}
+
+export function tokenOverlapScore(
+  haystack: string,
+  tokens: string[],
+  weight: number,
+): { score: number; matches: string[] } {
+  const haystackTokens = new Set(tokenize(haystack).map(foldPlural));
+  const counted = new Set<string>();
+  const matches = tokens.filter((token) => {
+    const word = foldPlural(token);
+    const match = haystackTokens.has(word) && !counted.has(word);
+    counted.add(word);
+    return match;
+  });
   return {
     score: matches.length * weight,
-    matches
+    matches,
   };
 }
 
@@ -44,8 +59,8 @@ export function isTestPath(value: string): boolean {
     /tests?\.(swift|java|kt|cs)$/.test(lower) ||
     /^(tests?|__tests__)\//.test(lower) ||
     /(^|\/)test_[^/]+\.py$|_test\.(py|go|rb)$|\.(test|spec)\.[cm]?[jt]sx?$/.test(lower) ||
-    lower.includes("/test/") ||
-    lower.includes("/tests/") ||
-    lower.includes("__tests__")
+    lower.includes('/test/') ||
+    lower.includes('/tests/') ||
+    lower.includes('__tests__')
   );
 }

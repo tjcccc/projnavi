@@ -2,11 +2,11 @@
 
 Onboarding and freshness checks are coupled through `manifest.json`.
 
-`src/core/onboard-scan.ts` scans the repo, respects `.gitignore` as much as practical, ignores common noise directories, hashes relevant files and notes, and records evidence hashes.
+`src/core/onboard-scan.ts` scans the repo, respects `.gitignore`, drops everything else Git ignores through `src/core/git-ignore.ts`, ignores common noise directories, hashes relevant files and notes, and records evidence hashes.
 
 `src/core/manifest.ts` keeps manifest writes stable. Generated file entries include hash, size, and category, but not `mtimeMs`. Legacy manifests with `mtimeMs` are still accepted. When effective manifest content is unchanged, `generatedAt` is preserved and `writeManifestIfChanged` avoids rewriting the file.
 
-`src/core/verify.ts` recomputes hashes for manifest, claim, evidence, and glossary paths. Changed or missing evidence marks related claims stale.
+`src/core/verify.ts` recomputes hashes for manifest, claim, evidence, and glossary paths. Changed or missing evidence marks related claims stale. `src/core/line-ranges.ts` checks evidence line ranges on the same bytes: invalid ranges fail, likely placeholders are listed for review.
 
 The scanner and verifier use ordered batches in `src/core/batches.ts`. Each slot reuses its own hash buffer within a scan. Verification still reads full content. Guide shares a single manifest with verification. For runtime and compatibility measurements see `docs/performance/README.md` and `scripts/perf/run.py`.
 
@@ -20,4 +20,5 @@ Relevant commands:
 Primary tests:
 
 - `test/verify.test.ts`
+- `test/reliability.test.ts`
 - `test/cli.test.ts`

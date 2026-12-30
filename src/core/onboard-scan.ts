@@ -3,6 +3,7 @@ import path from 'node:path';
 import ignore from 'ignore';
 import { orderedBatches } from './batches.js';
 import { loadClaims } from './claims.js';
+import { gitIgnoredPaths } from './git-ignore.js';
 import { loadGlossary } from './glossary.js';
 import { createFileEntry, createFileHasher, PROJNAVI_VERSION } from './manifest.js';
 import { loadNoteDocs } from './notes.js';
@@ -102,7 +103,15 @@ interface ScannedFile {
 
 export async function scanForManifest(root: string): Promise<OnboardResult> {
   const warnings: string[] = [];
-  const files = await scanRepoFiles(root);
+  const scanned = await scanRepoFiles(root);
+  const { ignored, warning } = await gitIgnoredPaths(
+    root,
+    scanned.map((file) => file.path),
+  );
+  if (warning) {
+    warnings.push(warning);
+  }
+  const files = scanned.filter((file) => !ignored.has(file.path));
   const fileEntries: Manifest['files'] = {};
 
   const hash = createFileHasher();
@@ -138,6 +147,12 @@ export async function scanForManifest(root: string): Promise<OnboardResult> {
     warnings.push(
       `${outside.length} evidence paths outside automatic discovery (ignored, oversized or unsupported files).`,
     );
+  }
+  const unlocated = claimsResult.value.filter(
+    (claim) => claim.evidence.length > 0 && claim.evidence.every((item) => !item.lines),
+  ).length;
+  if (unlocated) {
+    warnings.push(`${unlocated} claims have no evidence line ranges. Add lines so agents can open the right part.`);
   }
   if (!claimsResult.value.length && !glossaryResult.value.terms.length) {
     warnings.push(

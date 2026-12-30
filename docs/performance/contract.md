@@ -1,5 +1,7 @@
 # CLI comparison contract
 
+This contract describes the 0.5.x reference. Later releases intentionally differ, for example in Git ignore handling, plural matching and evidence line checks. See the [changelog](../../CHANGELOG.md).
+
 Use commit `6370e27a32a5a0907e3af1335ec05a70c2b0fdda` as the behavioral reference. Run from the fixture root. The original comparison used 0.5.0. For checkpoint comparisons use matching version strings on both sides as described in the runbook. Match stdout, stderr, trailing newlines, status and ordered JSON arrays. The original CLI and its tests settle details outside this summary.
 
 ## Repository and state
