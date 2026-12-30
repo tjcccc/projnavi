@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 - Submodules and evidence reliability
+
+- A Git submodule no longer disables ignore filtering for the rest of the repository. The parent repository leaves submodule contents out of its index, since a clone can lack them. Files named in claims are still tracked.
+- `guide` does not report high confidence when a matching claim has invalid evidence lines. Recommended files are unchanged.
+
 ## 0.7.1 - Reliable manifests and matching
 
 - Run `projnavi onboard` after upgrading. Discovery now leaves out files Git ignores through nested ignore files, `.git/info/exclude` or a global ignore file. Such files entered the shared manifest and made `verify` fail on every other machine. Tracked and explicitly referenced files are kept.

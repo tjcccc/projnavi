@@ -69,6 +69,44 @@ describe('files ignored outside the root .gitignore', () => {
   });
 });
 
+describe('submodules', () => {
+  it('excludes their contents without disabling the filter for other files', async () => {
+    const root = await makeEmptyTempDir();
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+    git('init', '-q');
+    await write(root, {
+      '.git/info/exclude': 'local.json\n',
+      'sub/.gitignore': 'nested.ts\n',
+      'sub/nested.ts': 'x',
+      'local.json': '{}',
+      'app.ts': 'x',
+      'vendor/lib.ts': 'x',
+      'vendor/documented.ts': 'x',
+      'libs/第二/lib.ts': 'x',
+      'vendor-notes/keep.ts': 'x',
+      '.projnavi/claims.jsonl': claim('doc', 'Documented file.', ['vendor/documented.ts']),
+    });
+    for (const submodule of ['vendor', 'libs/第二']) {
+      git('update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},${submodule}`);
+    }
+    const result = await runOnboard(root);
+    expect(result.stderr ?? '').not.toContain('Git reported');
+    const manifest = await readManifest(root);
+    expect(Object.keys(manifest?.files ?? {})).toEqual(['app.ts', 'vendor-notes/keep.ts']);
+    expect(Object.keys(manifest?.evidence ?? {})).toEqual(['vendor/documented.ts']);
+  });
+
+  it('still indexes a repository that has only submodule contents to skip', async () => {
+    const root = await makeEmptyTempDir();
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    await write(root, { 'vendor/lib.ts': 'x' });
+    execFileSync('git', ['update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},vendor`], { cwd: root });
+    const result = await runOnboard(root);
+    expect(result.stderr ?? '').not.toContain('Git reported');
+    expect((await readManifest(root))?.files).toEqual({});
+  });
+});
+
 describe('word matching', () => {
   it('treats simple plurals as one word and counts them once', () => {
     expect(['labs', 'accounts', 'fas', 'css', 'access', 'status', 'analysis'].map(foldPlural)).toEqual([
@@ -162,6 +200,34 @@ describe('evidence line ranges', () => {
     expect(result.stderr).toContain('Invalid evidence lines:\n- range: service.py');
     expect((await verify(root, true)).exitCode).toBe(0);
     expect((await guide(root, 'refund service')).warnings.join(' ')).toContain('range: service.py');
+  });
+
+  it.each<[string, [number, number], [number, number], string]>([
+    ['valid', [1, 1], [1, 1], 'high'],
+    ['suspicious', [1, 5], [1, 1], 'high'],
+    ['invalid', [20, 21], [1, 1], 'medium'],
+    ['invalid only in an unrelated claim', [1, 1], [20, 21], 'high'],
+  ])('rates a strong match with %s lines', async (_, lines, unrelated, label) => {
+    const root = await makeEmptyTempDir();
+    const evidence = (file: string, range: [number, number]) => ({ evidence: [{ path: file, lines: range }] });
+    await write(root, {
+      'billing.py': 'invoice refund window',
+      'login.py': 'password throttle',
+      '.projnavi/claims.jsonl': [
+        claim('billing', 'Invoice refund window rules.', ['billing.py'], {
+          keywords: ['invoice refund window'],
+          topics: ['refund'],
+          ...evidence('billing.py', lines),
+        }),
+        claim('login', 'Password throttle.', ['login.py'], evidence('login.py', unrelated)),
+      ].join('\n'),
+    });
+    await runOnboard(root);
+    const brief = await guide(root, 'invoice refund window');
+    expect(brief.confidence.label).toBe(label);
+    expect(brief.readFirst.map((item) => item.path)).toEqual(['billing.py']);
+    expect(brief.evidence.map((item) => item.claimId)).toEqual(['billing']);
+    expect(brief.warnings.join(' ').includes('starts after')).toBe(label === 'medium');
   });
 
   it('reports claims without any line range during onboarding only', async () => {

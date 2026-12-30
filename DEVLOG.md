@@ -1,5 +1,11 @@
 # DEVLOG
 
+## 2026-12-30 — Prepare v0.7.2
+
+- Fixed two issues from an independent review of v0.7.1, which was not published. Git rejects a whole batch that touches a submodule, so submodule contents are looked up in that case only and left out of the index.
+- Invalid evidence lines cap confidence like stale evidence does. Suspicious but readable ranges and unrelated claims have no effect.
+- The quality benchmark and the 33 comparison questions gave the same files and confidence as v0.7.1.
+
 ## 2026-12-30 — Prepare v0.7.1
 
 - Fixed four problems found while onboarding two application repositories: machine-local files in committed manifests, claims discarded when source matches disagreed, literal plural and substring matching, and unchecked evidence ranges. One project had twenty claims without a single line range and no hint about it.

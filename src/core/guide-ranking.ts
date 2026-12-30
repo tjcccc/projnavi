@@ -116,8 +116,12 @@ export function buildTaskBrief(input: {
   const hits = sources.filter((source) => paths.has(source.path));
   const covered = new Set(hits.flatMap((hit) => hit.terms)).size;
   const coverage = covered / Math.max(1, queryTerms(input.task).length);
+  const matchedClaims = new Set(supported.map(({ claim }) => claim.id));
+  const invalidRanges = input.verifyReport.invalidRanges.filter((issue) => matchedClaims.has(issue.claimId));
+  // Evidence that is stale or points at nothing cannot back high confidence. The files stay useful.
+  const unreliable = staleDataWarnings.length > 0 || invalidRanges.length > 0;
   const confidence = buildConfidence(rankedClaims, rankedTerms, rankedNotes, {
-    agreement, coverage, fallback: useFallback, stale: staleDataWarnings.length > 0
+    agreement, coverage, fallback: useFallback, unreliable
   });
   if (!readFirst.length) {
     warnings.push("No high-precision projnavi matches found for this task.");
@@ -127,10 +131,7 @@ export function buildTaskBrief(input: {
     warnings.push("Source matches only. Check ownership and add missing claims during onboarding.");
   }
 
-  const matchedClaims = new Set(supported.map(({ claim }) => claim.id));
-  warnings.push(...input.verifyReport.invalidRanges
-    .filter((issue) => matchedClaims.has(issue.claimId))
-    .map((issue) => issue.message));
+  warnings.push(...invalidRanges.map((issue) => issue.message));
 
   return {
     task: input.task,
@@ -562,9 +563,9 @@ function buildConfidence(
   rankedClaims: RankedClaim[],
   rankedTerms: RankedGlossaryTerm[],
   rankedNotes: RankedNote[],
-  signals: { agreement: boolean; coverage: number; fallback: boolean; stale: boolean }
+  signals: { agreement: boolean; coverage: number; fallback: boolean; unreliable: boolean }
 ): TaskBrief["confidence"] {
-  const { agreement, coverage, fallback, stale } = signals;
+  const { agreement, coverage, fallback, unreliable } = signals;
   const topScore = Math.max(
     rankedClaims[0]?.score ?? 0,
     rankedTerms[0]?.score ?? 0,
@@ -579,7 +580,7 @@ function buildConfidence(
   }
 
   const claimConfidence = rankedClaims[0]?.claim.confidence ?? 0.65;
-  const cap = stale || !agreement || coverage < 0.75 || !rankedClaims.length ? 0.69 : 0.95;
+  const cap = unreliable || !agreement || coverage < 0.75 || !rankedClaims.length ? 0.69 : 0.95;
   const score = Math.min(cap, Math.round(((topScore / 24) * 0.65 + claimConfidence * 0.35) * 100) / 100);
   const label = score >= 0.75 ? "high" : score >= 0.5 ? "medium" : "low";
   return { label, score };

@@ -4,7 +4,7 @@
 
 Humans initialize it once. Agents use it repeatedly.
 
-**Upgrading to 0.7.1?** Run `projnavi onboard` and then `projnavi verify` in each existing project. This removes files that only your machine ignores from the shared manifest and lets the guide search newly supported source files.
+**Upgrading to 0.7.2?** Run `projnavi onboard` and then `projnavi verify` in each existing project. This removes files that only your machine ignores from the shared manifest and lets the guide search newly supported source files.
 
 For Codex users, the common setup is:
 
@@ -156,9 +156,9 @@ The result should be used as a starting map only. The agent must verify the refe
 
 `projnavi guide` is most useful for high-entropy tasks: cross-layer changes, frontend or display behavior, project-specific concepts, architecture-sensitive edits, provider integrations, scattered ownership, or unclear naming. It is not meant to replace `rg` for obvious single-slice backend/API tasks. For simple tasks, normal search may be just as efficient; projnavi may still improve relevance, but may not reduce output size. For a tighter first pass, use `projnavi guide "<user task>" --max-items <n>` to cap only the `Read first` list.
 
-The default text brief groups evidence by claim and shows up to two claims and two relevant notes. Use `--detailed` for note match reasons and all evidence locations from up to six ranked claims. JSON keeps its existing structure and evidence limits. The default also skips empty warning sections and redundant concepts. Confidence reflects match strength. High confidence requires a claim, fresh guidance, agreement with a top source result and at least 75% coverage of the search terms. A high score cannot establish that every required file was found.
+The default text brief groups evidence by claim and shows up to two claims and two relevant notes. Use `--detailed` for note match reasons and all evidence locations from up to six ranked claims. JSON keeps its existing structure and evidence limits. The default also skips empty warning sections and redundant concepts. Confidence reflects match strength. High confidence requires a claim, fresh guidance, evidence lines that exist, agreement with a top source result and at least 75% coverage of the search terms. A high score cannot establish that every required file was found.
 
-Run `projnavi onboard` again after upgrading to include Python, SQL, HTML, stylesheets, Swift and other newly supported source types. The scanner skips oversized files, common Python caches and everything Git ignores, including through nested and global ignore files. It warns when explicit evidence falls outside automatic discovery or both claims and glossary terms are absent.
+Run `projnavi onboard` again after upgrading to include Python, SQL, HTML, stylesheets, Swift and other newly supported source types. The scanner skips oversized files, common Python caches and everything Git ignores, including through nested and global ignore files. Submodule contents belong to another repository and are left out too. Run onboarding inside the submodule, or name a file in a claim to track it. It warns when explicit evidence falls outside automatic discovery or both claims and glossary terms are absent.
 
 While checking freshness, `guide` looks for up to 32 distinct ASCII search terms in indexed source and test paths and content. It weights rare terms and matching filenames more heavily and groups related templates and tests. Only query matches are kept in memory. The manifest format is unchanged. When source matches disagree with the project notes, the guide lists both at low confidence. Check those files before relying on them. Comments, generated files and similar names can all produce false matches.
 

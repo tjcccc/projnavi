@@ -1,6 +1,6 @@
 {
   "name": "projnavi",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Local navigation briefs for coding agents",
   "type": "module",
   "bin": {
